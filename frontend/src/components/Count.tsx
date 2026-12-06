@@ -1,0 +1,5 @@
+import {useEffect,useRef,useState} from 'react';import {useInView} from 'framer-motion';
+export function Count({to,pre='',suf=''}:{to:number;pre?:string;suf?:string}){const r=useRef(null),v=useInView(r,{once:true}),[n,setN]=useState(0);
+useEffect(()=>{if(!v)return;if(matchMedia('(prefers-reduced-motion:reduce)').matches)return setN(to);let f=0;const t0=performance.now(),tick=(t:number)=>{const p=Math.min(1,(t-t0)/1100);setN(Math.round(to*(1-Math.pow(1-p,3))));if(p<1)f=requestAnimationFrame(tick)};f=requestAnimationFrame(tick);return()=>cancelAnimationFrame(f)},[v,to]);
+return <span ref={r}>{pre}{n.toLocaleString('en-US')}{suf}</span>}
+export const Radial=({v}:{v:number})=>{const R=18,C=2*Math.PI*R;return <svg width="46" height="46" viewBox="0 0 46 46" role="img" aria-label={`${v} out of 100`}><circle cx="23" cy="23" r={R} fill="none" stroke="#14213D22" strokeWidth="4"/><circle cx="23" cy="23" r={R} fill="none" stroke="#B3122F" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${C*v/100} ${C}`} transform="rotate(-90 23 23)"/><text x="23" y="27" textAnchor="middle" fontSize="11" fill="#14213D">{Math.round(v)}</text></svg>};

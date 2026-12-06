@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Phase F synthetic hospital setup</title>
+<h1>Phase F synthetic hospital setup</h1>
+<button id="setup">Prepare the signed-in synthetic hospital</button>
+<p role="status" id="status"></p>
+<script type="module">
+const marker = '957b691bccf5';
+const expected = 'phasef-browser-' + marker + '@example.invalid';
+const button = document.getElementById('setup');
+const status = document.getElementById('status');
+const wait = (milliseconds) => new Promise(resolve => setTimeout(resolve, milliseconds));
+button.addEventListener('click', async () => {
+  button.disabled = true;
+  try {
+    if (location.origin !== 'http://127.0.0.1:5179') throw new Error('Wrong frontend origin.');
+    const token = localStorage.getItem('raktsetu.accessToken');
+    const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (claims.sub !== expected) throw new Error('Use the existing synthetic hospital session.');
+    const endpoint = 'http://127.0.0.1:1482/api/hospitals/me';
+    const call = (path = '', method = 'GET', body) => fetch(endpoint + path, {
+      method, cache: 'no-store',
+      headers: {Authorization: 'Bearer ' + token, ...(body && {'Content-Type': 'application/json'})},
+      ...(body && {body: JSON.stringify(body)})
+    });
+    const profile = await call();
+    if (profile.status === 404) {
+      const created = await call('', 'POST', {
+        hospitalName: 'Synthetic Phase F browser ' + marker, address: 'Synthetic acceptance address',
+        city: 'Phase F ' + marker, registrationNumber: 'PF-' + marker, latitude: -88, longitude: 0
+      });
+      if (!created.ok) throw new Error('Profile creation returned HTTP ' + created.status);
+    } else if (!profile.ok) {
+      throw new Error('Profile lookup returned HTTP ' + profile.status);
+    }
+    status.textContent = 'Profile ready. Waiting for the administrator workflow.';
+    for (let attempt = 0; attempt < 180; attempt++) {
+      const current = await call();
+      if (!current.ok) throw new Error('Profile check returned HTTP ' + current.status);
+      if ((await current.json()).verified) {
+        const optedIn = await call('/blood-assistance/participation', 'PUT', {participating: true});
+        if (!optedIn.ok) throw new Error('Participation returned HTTP ' + optedIn.status);
+        status.textContent = 'Participation is enabled. The runner can submit the pending request.';
+        return;
+      }
+      await wait(2000);
+    }
+    throw new Error('Verification wait elapsed. Select Prepare to continue.');
+  } catch (error) {
+    status.textContent = error.message === 'Use the existing synthetic hospital session.'
+      ? error.message : 'Setup stopped. Check that the synthetic hospital session is active and retry.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>

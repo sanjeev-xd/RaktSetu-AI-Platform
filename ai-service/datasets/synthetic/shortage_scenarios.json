@@ -1,0 +1,96 @@
+{
+  "is_synthetic": true,
+  "real_training_eligible": false,
+  "production_ready": false,
+  "source": "SYNTHETIC_SCENARIO_FIXTURE",
+  "policy": {
+    "reserve_days": 2,
+    "critical_shortage_fraction": 0.5
+  },
+  "scenarios": [
+    {
+      "city_key": "BHOPAL",
+      "blood_group": "A_POSITIVE",
+      "component": "RBC",
+      "week_start": "2026-01-05",
+      "forecast_units": 70,
+      "lots": [
+        {
+          "lot_id": "fixture-0",
+          "units": 100,
+          "expiry_date": "2026-01-12",
+          "status": "AVAILABLE"
+        },
+        {
+          "lot_id": "exp-0",
+          "units": 10,
+          "expiry_date": "2026-01-08",
+          "status": "AVAILABLE"
+        }
+      ]
+    },
+    {
+      "city_key": "BHOPAL",
+      "blood_group": "B_POSITIVE",
+      "component": "RBC",
+      "week_start": "2026-01-05",
+      "forecast_units": 70,
+      "lots": [
+        {
+          "lot_id": "fixture-1",
+          "units": 75,
+          "expiry_date": "2026-01-12",
+          "status": "AVAILABLE"
+        },
+        {
+          "lot_id": "exp-1",
+          "units": 10,
+          "expiry_date": "2026-01-08",
+          "status": "AVAILABLE"
+        }
+      ]
+    },
+    {
+      "city_key": "BHOPAL",
+      "blood_group": "O_POSITIVE",
+      "component": "RBC",
+      "week_start": "2026-01-05",
+      "forecast_units": 70,
+      "lots": [
+        {
+          "lot_id": "fixture-2",
+          "units": 50,
+          "expiry_date": "2026-01-12",
+          "status": "AVAILABLE"
+        },
+        {
+          "lot_id": "exp-2",
+          "units": 10,
+          "expiry_date": "2026-01-08",
+          "status": "AVAILABLE"
+        }
+      ]
+    },
+    {
+      "city_key": "BHOPAL",
+      "blood_group": "AB_NEGATIVE",
+      "component": "RBC",
+      "week_start": "2026-01-05",
+      "forecast_units": 70,
+      "lots": [
+        {
+          "lot_id": "fixture-3",
+          "units": 20,
+          "expiry_date": "2026-01-12",
+          "status": "AVAILABLE"
+        },
+        {
+          "lot_id": "exp-3",
+          "units": 10,
+          "expiry_date": "2026-01-08",
+          "status": "AVAILABLE"
+        }
+      ]
+    }
+  ]
+}
