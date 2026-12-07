@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';import {Bar,BarChart,CartesianGrid,Legend,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts';
 import {ChartCard} from '../components/ChartCard';
+import BloodBankAnalytics from './BloodBankAnalytics';
 import {LoadingSkeleton} from '../components/ui';import {USE_MOCKS} from '../services/api';import {analyticsService,trendService,Filters} from '../services/analyticsService';import {useStore} from '../store';
 const G=['All','O+','O-','A+','A-','B+','B-','AB+','AB-'],F:Record<string,string[]>={component:['All','RBC','Plasma','Platelets'],hospital:['All','City Care Hospital','Metro General','Sunrise'],bank:['All','City Care Blood Bank','LifeCare Blood Bank'],urgency:['All','NORMAL','URGENT','CRITICAL']};
 const grid=<CartesianGrid vertical={false} strokeDasharray="3 3"/>,R='#B3122F',N='#14213D',Gy='#9CA3AF';
@@ -25,5 +26,36 @@ return <div className="max-w-5xl"><h1 className="text-3xl font-semibold">Predict
 <p className="mt-3 text-xs text-navy/60">Charts use sample data that reshapes with the filters. Request, donation and inventory figures are live from this session. Forecasts are statistical estimates for planning, not medical decisions.</p></div>}
 
 
-function LiveAnalyticsUnavailable(){return <div className="max-w-3xl"><h1 className="text-3xl font-semibold">Analytics</h1><div className="card mt-4"><p className="font-medium">Live analytics and forecasting are unavailable.</p><p className="mt-2 text-sm text-navy/60">This view is not connected to persisted trend or forecast data. No sample metrics or generated predictions are shown.</p></div></div>}
-export default function Analytics(){return USE_MOCKS?<DemoAnalytics/>:<LiveAnalyticsUnavailable/>}
+function HospitalAnalytics() {
+  const {reqs, requestsLoading, requestsError, refreshRequests} = useStore();
+  const counts = [
+    {status: 'Open', requests: reqs.filter(request => request.status === 'CREATED').length},
+    {status: 'Fulfilled', requests: reqs.filter(request => request.status === 'FULFILLED').length},
+    {status: 'Cancelled', requests: reqs.filter(request => request.status === 'CANCELLED').length},
+  ];
+  return <div className="max-w-3xl">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h1 className="text-3xl font-semibold">Hospital request analytics</h1>
+      <button type="button" className="btn-s" disabled={requestsLoading}
+        onClick={() => void refreshRequests().catch(() => undefined)}>Refresh</button>
+    </div>
+    {requestsLoading ? <p role="status">Loading saved requests…</p> :
+      requestsError ? <p role="alert" className="card">{requestsError}</p> :
+      !reqs.length ? <p className="card">No blood requests have been recorded for this hospital.</p> :
+      <>
+        <dl className="mb-3 grid grid-cols-3 gap-3">{counts.map(row => <div className="card" key={row.status}>
+          <dt>{row.status}</dt><dd className="text-xl font-semibold">{row.requests}</dd>
+        </div>)}</dl>
+        <ChartCard t="Saved requests by current status"><BarChart data={counts}>
+          {grid}<XAxis dataKey="status"/><YAxis allowDecimals={false}/><Tooltip/>
+          <Bar dataKey="requests" name="Requests" fill={R}/>
+        </BarChart></ChartCard>
+      </>}
+    <p className="mt-4 text-sm text-navy/70">Forecasting is unavailable until a validated model is approved for use.</p>
+  </div>;
+}
+
+export default function Analytics() {
+  const {role} = useStore();
+  return USE_MOCKS ? <DemoAnalytics/> : role === 'bank' ? <BloodBankAnalytics/> : <HospitalAnalytics/>;
+}

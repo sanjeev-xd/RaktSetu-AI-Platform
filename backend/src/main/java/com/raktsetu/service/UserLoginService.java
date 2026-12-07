@@ -41,5 +41,14 @@ public class UserLoginService {
                 user.getEmail(), user.getRole(), user.isVerified()), sessions.version(user.getId()));
     }
 
+    @Transactional(readOnly = true)
+    public AccountDetails account(String email) {
+        User user = userRepository.findByEmail(email)
+                .filter(sessions::operational)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Account unavailable"));
+        return new AccountDetails(user.getName(), user.getEmail(), user.getPhone());
+    }
+
+    public record AccountDetails(String name, String email, String phone) {}
     public record AuthenticatedAccount(LoginResponse user, long version) {}
 }

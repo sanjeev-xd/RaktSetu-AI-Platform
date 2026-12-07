@@ -209,7 +209,8 @@ public class DonorMatchingService {
         DonorProfile donor = donorRepository.findByIdForUpdate(contact.getDonorProfile().getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Donor profile not found"));
         entityManager.refresh(contact);
-        var completion = java.time.ZonedDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        var completion = java.time.ZonedDateTime.now(DonorContactRequest.DONATION_ZONE)
+                .truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         LocalDate donationDate = completion.toLocalDate();
         LocalDate priorDonation = donor.getLastDonationDate();
         try {

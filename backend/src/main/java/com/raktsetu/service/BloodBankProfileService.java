@@ -60,9 +60,17 @@ public class BloodBankProfileService {
         BloodBankProfile profile = profileRepository.findByUser_Id(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Blood bank profile not found"));
         ensureRegistrationNumberAvailable(request.registrationNumber(), profile.getId());
+        var previousStatus = profile.getVerificationStatus();
         profile.update(request.name().trim(), request.registrationNumber().trim(), request.address().trim(),
                 request.city().trim(), request.latitude(), request.longitude());
-        return saveProfile(profile);
+        var response = saveProfile(profile);
+        if (notificationService != null && previousStatus != com.raktsetu.enums.VerificationStatus.PENDING
+                && response.verificationStatus() == com.raktsetu.enums.VerificationStatus.PENDING) {
+            notificationService.publishToAdmins("Blood bank verification requested",
+                    "An updated organization profile is ready for review.",
+                    "organization-verification-request:" + profile.getId() + ":" + response.updatedAt());
+        }
+        return response;
     }
 
     @Transactional
@@ -131,6 +139,6 @@ public class BloodBankProfileService {
         return new BloodBankProfileResponse(profile.getId(), profile.getUser().getId(), profile.getName(),
                 profile.getRegistrationNumber(), profile.getAddress(), profile.getCity(), profile.getLatitude(),
                 profile.getLongitude(), profile.isVerified(), profile.getVerifiedAt(),
-                profile.getCreatedAt(), profile.getUpdatedAt());
+                profile.getCreatedAt(), profile.getVerificationStatus(), profile.getRejectionReason(), profile.getUpdatedAt());
     }
 }

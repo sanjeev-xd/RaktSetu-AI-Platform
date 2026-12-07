@@ -15,6 +15,7 @@ public interface BloodBankProfileRepository extends JpaRepository<BloodBankProfi
     Optional<BloodBankProfile> findByUser_Id(UUID userId);
     Optional<BloodBankProfile> findByUser_Email(String email);
     boolean existsByUser_Id(UUID userId);
+    boolean existsByIdAndVerifiedTrue(UUID profileId);
     Optional<BloodBankProfile> findByRegistrationNumberIgnoreCase(String registrationNumber);
     Page<BloodBankProfile> findAllByVerificationStatus(VerificationStatus status, Pageable pageable);
     long countByVerificationStatus(VerificationStatus status);

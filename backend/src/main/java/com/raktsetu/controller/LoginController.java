@@ -10,6 +10,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +27,11 @@ public class LoginController {
     public LoginController(UserLoginService loginService, JwtService jwtService) {
         this.loginService = loginService;
         this.jwtService = jwtService;
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<UserLoginService.AccountDetails> account(@AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(loginService.account(jwt.getSubject()));
     }
 
     @PostMapping("/login")

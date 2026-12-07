@@ -157,6 +157,12 @@ abstract class DonorRewardsScenarios {
         var events = rewards.ownEvents(fixture.donor().getEmail(), null, 0, 20).content();
         var points = events.stream().filter(event -> event.kind().equals("POINTS")).findFirst().orElseThrow();
         var certificate = events.stream().filter(event -> event.kind().equals("CERTIFICATE")).findFirst().orElseThrow();
+        assertEquals(certificate.donationDate(), certificate.issuanceDate());
+        mvc.perform(get("/api/donors/me/rewards/events").param("kind", "CERTIFICATE")
+                        .header("Authorization", bearer(fixture.donor())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].issuanceDate").value(certificate.donationDate().toString()))
+                .andExpect(jsonPath("$.content[0].issuedAt").exists());
         var benefit = events.stream().filter(event -> event.kind().equals("BENEFIT")).findFirst().orElseThrow();
         assertEquals("ACTIVE", benefit.status());
         assertEquals(DonorRewardsService.expiresAfterSixMonths(benefit.issuedAt()), benefit.expiresAt());

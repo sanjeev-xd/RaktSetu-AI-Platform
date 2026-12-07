@@ -18,7 +18,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.text.AttributedString;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,7 +109,7 @@ final class DonationCertificatePdf {
         pen.drawLine(132, 860, WIDTH - 132, 860);
         footer(pen, "ISSUING HOSPITAL", event.issuer(), 407, 550);
         footer(pen, "DONATION DATE", DATE.format(event.donationDate()), 890, 320);
-        footer(pen, "ISSUANCE DATE", DATE.format(event.issuedAt().atOffset(ZoneOffset.UTC)), 1280, 320);
+        footer(pen, "ISSUANCE DATE", DATE.format(event.issuanceDate()), 1280, 320);
         text(pen, "CERTIFICATE ID  " + event.id(), Font.SANS_SERIF, Font.PLAIN, NAVY, 19, middle, 1020, 1410, 30);
         text(pen, "For recognition only. This certificate does not certify medical fitness and is not a government document.",
                 Font.SANS_SERIF, Font.PLAIN, NAVY, 18, middle, 1060, 1410, 36);

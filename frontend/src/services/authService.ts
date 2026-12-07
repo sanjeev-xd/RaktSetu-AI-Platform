@@ -22,6 +22,9 @@ function appRole(role: BackendRole): AppRole {
 }
 
 export const authService = {
+  async account() {
+    return (await api.get<{name: string; email: string; phone: string}>('/auth/me')).data;
+  },
   async login(email: string, password: string) {
     if (USE_MOCKS) {
       const role = (/admin/i.test(email) ? 'admin' : /bank/i.test(email) ? 'bank' : /donor/i.test(email) ? 'donor' : 'hospital') as AppRole;

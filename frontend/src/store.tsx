@@ -1,6 +1,6 @@
-import {createContext,useContext,useEffect,useState,useCallback,ReactNode} from 'react';
+import {createContext,useContext,useEffect,useState,useCallback,useRef,ReactNode} from 'react';
 import {requestService,BloodRequest} from './services/requestService';import {matchingService,Donor} from './services/matchingService';import {BloodBankMatch} from './services/inventoryService';
-import {notificationService,type ApiNotification} from './services/notificationService';import {hospitalService} from './services/hospitalService';
+import {notificationService,type ApiNotification} from './services/notificationService';import {hospitalService,organizationService,type OrganizationProfile} from './services/hospitalService';
 import {mapNotification} from './services/notificationMapping';
 import {USE_MOCKS} from './services/api';import {clearAuthSession,getAccessToken,getStoredRole,saveRole} from './services/authSession';import {apiErrorMessage} from './services/apiErrors';
 export type Role='hospital'|'donor'|'bank'|'admin';export type Choice='reward'|'blood';export type Stock={rbc:number;plasma:number;platelets:number};
@@ -15,7 +15,8 @@ const DAY=864e5;export const fmtDate=(d:Date)=>d.toLocaleDateString('en-GB',{day
 const toNote=(item:ApiNotification,role:Role):Note=>({...mapNotification(item),to:role});
 interface Pol{reward:number;validityMonths:number;cooldownDays:number}
 interface DS{available:boolean;last:Date;total:number;choice:Choice|null;benefit:null|{units:number;issued:number;validUntil:Date};reward:null|{amount:number;status:string}}
-interface Ctx{publicReqs:PublicReq[];addPublicReq:(r:Omit<PublicReq,'id'|'status'>)=>void;resolvePublic:(id:string,s:string)=>void;reqs:(BloodRequest&{status:string})[];requestsLoading:boolean;requestsError:string;refreshRequests:()=>Promise<void>;matches:BloodBankMatch[];matchesLoading:boolean;matchesError:string;refreshMatches:(requestCode?:string)=>Promise<void>;cancelRequest:(id:string)=>Promise<void>;verified:{hospital:boolean;bank:boolean};pending:{id:string;name:string;type:string;city:string}[];verifyOrg:(id:string,ok:boolean)=>void;profile:UserProfile|null;setProfile:(p:UserProfile|null)=>void;role:Role;setRole:(r:Role)=>void;logout:()=>void;request:BloodRequest|null;donors:Donor[];donations:number;notes:Note[];unreadNotificationCount:number;notificationsLoading:boolean;notificationsError:string;refreshNotifications:()=>Promise<void>;read:(id:string|number)=>Promise<void>;readAll:()=>Promise<void>;toast:string;matching:boolean;flow:Flow;inventory:Record<string,Stock>;policy:Pol;history:{date:string;place:string;units:number}[];reqAt:number;allocs:{id:string;hospital:string;group:string;component:string;units:number;date:string}[];alloc:null|{before:number;units:number;after:number};
+type OrganizationState = {status:"loading" | "missing" | "ready" | "error"; details?: OrganizationProfile; error?: string};
+interface Ctx{organization:OrganizationState; refreshOrganization:()=>Promise<void>; applyOrganization:(value:OrganizationProfile)=>void;publicReqs:PublicReq[];addPublicReq:(r:Omit<PublicReq,'id'|'status'>)=>void;resolvePublic:(id:string,s:string)=>void;reqs:(BloodRequest&{status:string})[];requestsLoading:boolean;requestsError:string;refreshRequests:()=>Promise<void>;matches:BloodBankMatch[];matchesLoading:boolean;matchesError:string;refreshMatches:(requestCode?:string)=>Promise<void>;cancelRequest:(id:string)=>Promise<void>;verified:{hospital:boolean;bank:boolean};pending:{id:string;name:string;type:string;city:string}[];verifyOrg:(id:string,ok:boolean)=>void;profile:UserProfile|null;setProfile:(p:UserProfile|null)=>void;role:Role;setRole:(r:Role)=>void;logout:()=>void;request:BloodRequest|null;donors:Donor[];donations:number;notes:Note[];unreadNotificationCount:number;notificationsLoading:boolean;notificationsError:string;refreshNotifications:()=>Promise<void>;read:(id:string|number)=>Promise<void>;readAll:()=>Promise<void>;toast:string;matching:boolean;flow:Flow;inventory:Record<string,Stock>;policy:Pol;history:{date:string;place:string;units:number}[];reqAt:number;allocs:{id:string;hospital:string;group:string;component:string;units:number;date:string}[];alloc:null|{before:number;units:number;after:number};
 donor:{available:boolean;pref:boolean;last:Date;next:Date;cooling:boolean;daysLeft:number;total:number;benefit:DS['benefit'];reward:DS['reward']};
 create:(r:Omit<BloodRequest,'id'>)=>Promise<void>;setStatus:(id:string,s:Donor['status'])=>Promise<void>;notify:(t:string,to?:Role)=>void;bankDecide:(a:boolean)=>void;
 updateStock:(g:string,k:keyof Stock,delta:number)=>void;donorAccept:(c:Choice)=>void;setDonorAvail:(v:boolean)=>void;claimBenefit:()=>void;setPolicy:(p:Pol)=>void}
@@ -26,6 +27,41 @@ const [role,setRoleState]=useState<Role>(()=>getStoredRole()??'hospital'),[reque
 [d,setD]=useState<DS>({available:true,last:new Date(Date.now()-100*DAY),total:5,choice:null,benefit:null,reward:null});
 const [requestsLoading,setRequestsLoading]=useState(false),[requestsError,setRequestsError]=useState(''),[matches,setMatches]=useState<BloodBankMatch[]>([]),[matchesLoading,setMatchesLoading]=useState(false),[matchesError,setMatchesError]=useState('');
 const [unreadNotificationCount,setUnreadNotificationCount]=useState(0),[notificationsLoading,setNotificationsLoading]=useState(false),[notificationsError,setNotificationsError]=useState('');
+const token = getAccessToken();
+const [organizationResult, setOrganizationResult] = useState<{token: string | null; state: OrganizationState}>();
+const organizationRead = useRef(0);
+const organization: OrganizationState = organizationResult?.token === token && organizationResult
+  ? organizationResult.state : {status: 'loading'};
+const applyOrganization = useCallback((value: OrganizationProfile) => {
+  if (getAccessToken() !== token) return;
+  organizationRead.current++;
+  setOrganizationResult({token, state: {status: 'ready', details: value}});
+  if (role === 'hospital') setProfile({name: value.name, bg: '', city: value.city, verified: value.verified,
+    address: value.address, registrationNumber: value.registrationNumber});
+}, [role, token]);
+const refreshOrganization = useCallback(async () => {
+  if (USE_MOCKS || !token || (role !== 'hospital' && role !== 'bank')) return;
+  const read = ++organizationRead.current;
+  try {
+    const value = await organizationService.load(role);
+    if (getAccessToken() !== token || read !== organizationRead.current) return;
+    if (value) applyOrganization(value);
+    else {
+      setOrganizationResult({token, state: {status: 'missing'}});
+      if (role === 'hospital') setProfile(null);
+    }
+  } catch (error) {
+    if (getAccessToken() !== token || read !== organizationRead.current) return;
+    setOrganizationResult({token, state: {status: 'error', error: apiErrorMessage(error)}});
+    if (role === 'hospital') setProfile(null);
+  }
+}, [role, token, applyOrganization]);
+useEffect(() => {
+  void refreshOrganization();
+  const refresh = () => void refreshOrganization();
+  window.addEventListener('focus', refresh);
+  return () => window.removeEventListener('focus', refresh);
+}, [refreshOrganization]);
 const setRole=(nextRole:Role)=>{setRoleState(nextRole);saveRole(nextRole)};
 const logout=()=>{
   clearAuthSession();setRoleState('hospital');setProfile(null);
@@ -36,7 +72,7 @@ const logout=()=>{
 };
 const refreshMatches=useCallback(async(requestCode?:string)=>{const code=requestCode??request?.id;if(USE_MOCKS||!code||!getAccessToken())return;setMatchesLoading(true);setMatchesError('');const token=getAccessToken();try{const loaded=await matchingService.bloodBanks(code);if(getAccessToken()===token)setMatches(loaded)}catch(error){if(getAccessToken()===token){setMatchesError(apiErrorMessage(error));setMatches([])}}finally{if(getAccessToken()===token)setMatchesLoading(false)}},[request?.id]);
 const refreshRequests=useCallback(async()=>{if(USE_MOCKS||!getAccessToken())return;setRequestsLoading(true);setRequestsError('');const token=getAccessToken();try{const loaded=await requestService.listMine();if(getAccessToken()!==token)return;const tracked=loaded.map(item=>({...item,status:item.status??'CREATED'}));setReqs(tracked);setRequest(tracked[0]??null);if(tracked[0])await refreshMatches(tracked[0].id);else setMatches([])}catch(error){if(getAccessToken()!==token)return;setRequestsError(apiErrorMessage(error));throw error}finally{if(getAccessToken()===token)setRequestsLoading(false)}},[refreshMatches]);
-useEffect(()=>{if(role==='hospital'&&!USE_MOCKS&&getAccessToken())void refreshRequests().catch(()=>undefined)},[role,refreshRequests]);
+useEffect(()=>{if(role==='hospital'&&!USE_MOCKS&&organization.details?.verified)void refreshRequests().catch(()=>undefined)},[role,refreshRequests,organization.details?.verified]);
 const refreshNotifications=useCallback(async()=>{if(!USE_MOCKS&&!getAccessToken()){setNotes([]);setUnreadNotificationCount(0);setNotificationsLoading(false);return}setNotificationsLoading(true);setNotificationsError('');const token=getAccessToken();try{const [items,count]=await Promise.all([notificationService.list(),notificationService.unreadCount()]);if(getAccessToken()!==token)return;setNotes(items.map(item=>toNote(item,role)));setUnreadNotificationCount(count)}catch(error){if(getAccessToken()!==token)return;setNotificationsError(apiErrorMessage(error));throw error}finally{if(getAccessToken()===token)setNotificationsLoading(false)}},[role]);
 useEffect(()=>{void refreshNotifications().catch(()=>undefined)},[refreshNotifications]);
 const notify=(text:string,to?:Role)=>{if(USE_MOCKS){setNotes(n=>[{id:Date.now()+Math.random(),title:text,text,time:'Just now',unread:true,to:to??role},...n]);setUnreadNotificationCount(n=>n+1)}setToast(text);setTimeout(()=>setToast(''),3500)};
@@ -66,4 +102,4 @@ if(s==='confirmed'&&request){const now=new Date();setDon(n=>n+1);setReqs(l=>l.ma
 setD(x=>({...x,last:now,total:x.total+1,benefit:x.choice==='blood'?{units:request.units,issued:0,validUntil:new Date(+now+policy.validityMonths*30.4*DAY)}:x.benefit,reward:x.choice==='reward'?{amount:policy.reward,status:'Eligible'}:x.reward}));
 notify('Donation verified. Your selected benefit is now active.','donor');notify(`Donation from Donor #${id} recorded`,'hospital')}};
 const claimBenefit=()=>{if(!d.benefit||d.benefit.issued>=d.benefit.units)return;setD(x=>({...x,benefit:{...x.benefit!,issued:x.benefit!.issued+1}}));notify('Blood request sent to City Care Blood Bank','donor');notify('Donor benefit request: 1 unit O-','bank')};
-return <C.Provider value={{publicReqs,addPublicReq,resolvePublic,reqs,requestsLoading,requestsError,refreshRequests,matches,matchesLoading,matchesError,refreshMatches,cancelRequest,verified,pending,verifyOrg,profile,setProfile,role,setRole,logout,request,donors,donations,notes,unreadNotificationCount,notificationsLoading,notificationsError,refreshNotifications,read,readAll,toast,matching:flow.donors==='ranking'||matchesLoading,flow,inventory:inv,policy,history,reqAt,allocs,alloc,donor,create,setStatus,notify,bankDecide,updateStock,donorAccept,setDonorAvail:v=>setD(x=>({...x,available:v})),claimBenefit,setPolicy}}>{children}</C.Provider>}
+return <C.Provider value={{organization,refreshOrganization,applyOrganization,publicReqs,addPublicReq,resolvePublic,reqs,requestsLoading,requestsError,refreshRequests,matches,matchesLoading,matchesError,refreshMatches,cancelRequest,verified,pending,verifyOrg,profile,setProfile,role,setRole,logout,request,donors,donations,notes,unreadNotificationCount,notificationsLoading,notificationsError,refreshNotifications,read,readAll,toast,matching:flow.donors==='ranking'||matchesLoading,flow,inventory:inv,policy,history,reqAt,allocs,alloc,donor,create,setStatus,notify,bankDecide,updateStock,donorAccept,setDonorAvail:v=>setD(x=>({...x,available:v})),claimBenefit,setPolicy}}>{children}</C.Provider>}

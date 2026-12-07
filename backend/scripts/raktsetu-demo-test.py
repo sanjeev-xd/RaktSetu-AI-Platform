@@ -18,6 +18,12 @@ TARGET = "raktsetu_demo_" + "a"*32
 
 
 class DemoTests(unittest.TestCase):
+    def test_intake_migration_rejects_the_rehearsal_source(self):
+        with patch.object(demo.subprocess, "run") as run:
+            with self.assertRaisesRegex(RuntimeError, "destination rejected"):
+                demo.install_demo_intake(demo.p4.SOURCE, "test-admin")
+            run.assert_not_called()
+
     def test_rejects_non_demo_target_before_sql(self):
         with patch.object(demo.p4, "sql") as sql:
             with self.assertRaisesRegex(RuntimeError, "destination rejected"):

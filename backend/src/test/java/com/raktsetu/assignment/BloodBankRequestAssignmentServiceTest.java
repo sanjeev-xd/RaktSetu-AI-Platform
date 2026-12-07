@@ -62,6 +62,7 @@ class BloodBankRequestAssignmentServiceTest {
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
     private com.raktsetu.service.DonorRewardsService donorRewards;
     @Autowired private BloodBankRequestAssignmentService service;
+    @Autowired private com.raktsetu.service.BloodBankAnalyticsService analytics;
     @Autowired private BloodRequestService bloodRequestService;
     @Autowired private BloodBankInventoryRepository inventoryRepository;
     @Autowired private BloodBankProfileRepository bankRepository;
@@ -82,6 +83,40 @@ class BloodBankRequestAssignmentServiceTest {
     private final List<UUID> hospitalIds = new ArrayList<>();
     private final List<UUID> userIds = new ArrayList<>();
     private final java.util.Map<UUID, String> profileEmails = new java.util.HashMap<>();
+
+    @Test
+    void analyticsCountsOnlyTheVerifiedBankAndSeparatesExpiriesFromAvailableStock() {
+        var hospital = hospital("Pune");
+        var owner = bank("Pune");
+        var other = bank("Pune");
+        var empty = bank("Pune");
+        LocalDate today = LocalDate.now();
+        stock(owner, BloodGroup.O_NEGATIVE, BloodRequestComponent.RBC, 9, today);
+        stock(owner, BloodGroup.O_NEGATIVE, BloodRequestComponent.RBC, 3, today.plusDays(8));
+        stock(owner, BloodGroup.O_NEGATIVE, BloodRequestComponent.RBC, 4, today.minusDays(1));
+        stock(other, BloodGroup.O_NEGATIVE, BloodRequestComponent.RBC, 40, today);
+        var requested = request(hospital, 5);
+        var ownAssignment = assignment(requested, owner);
+        var otherAssignment = assignment(requested, other);
+        releaseRepository.insert(new BloodRequestRelease(ownAssignment,
+                userRepository.findById(owner.getUser().getId()).orElseThrow(), 2, Instant.now()));
+        releaseRepository.insert(new BloodRequestRelease(otherAssignment,
+                userRepository.findById(other.getUser().getId()).orElseThrow(), 3, Instant.now()));
+
+        var report = analytics.report(email(owner));
+        assertEquals(12, report.availableUnits());
+        assertEquals(9, report.expiringUnits());
+        assertEquals(4, report.expiredUnits());
+        assertEquals(1, report.assignments());
+        assertEquals(2, report.releasedUnits());
+        assertEquals(5, report.daily().getLast().requestedUnits());
+        assertEquals("NO_VALIDATED_MODEL", report.forecastStatus());
+        var emptyReport = analytics.report(email(empty));
+        assertEquals(0, emptyReport.availableUnits());
+        assertEquals(0, emptyReport.assignments());
+        assertEquals(0, emptyReport.releasedUnits());
+        assertThrows(ResponseStatusException.class, () -> analytics.report(email(hospital)));
+    }
 
     @Test
     void assignsOncePerEligibleBankUsingCompatibleUnexpiredStockAndCreatesHistory() {

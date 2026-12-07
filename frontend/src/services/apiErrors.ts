@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+export const isMissingProfile = (error: unknown) => axios.isAxiosError(error) && error.response?.status === 404;
+
 export function apiErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) {
     return error instanceof Error ? error.message : 'Something went wrong. Please try again.';

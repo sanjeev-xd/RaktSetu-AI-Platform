@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../App';
 import { authService } from '../services/authService';
 import { apiErrorMessage } from '../services/apiErrors';
-import { hospitalService } from '../services/hospitalService';
 import { USE_MOCKS } from '../services/api';
 import { useStore, type Role } from '../store';
 
@@ -12,13 +11,11 @@ const roleForForm: Record<string, Role> = { Donor: 'donor', Hospital: 'hospital'
 export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const nav = useNavigate();
   const location = useLocation();
-  const { notify, setRole: setAppRole, setProfile, refreshRequests } = useStore();
+  const { notify, setRole: setAppRole } = useStore();
   const [role, setRole] = useState('Donor');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [name, setName] = useState('');
-  const [bloodGroup, setBloodGroup] = useState('O+');
-  const [city, setCity] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
@@ -50,23 +47,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
 
       const signedIn = await authService.login(email.trim(), password);
       setAppRole(signedIn.role);
-      if (signedIn.role === 'hospital') {
-        try {
-          const profile = await hospitalService.profile();
-          setProfile({ name: profile.hospitalName, bg: '', city: profile.city, verified: profile.verified, address: profile.address, registrationNumber: profile.registrationNumber });
-          notify(profile.verified ? 'Signed in' : 'Signed in. Your hospital profile is awaiting verification.');
-        } catch (error) {
-          setProfile(null);
-          notify(`Signed in, but hospital profile could not be loaded: ${apiErrorMessage(error)}`);
-        }
-        try {
-          await refreshRequests();
-        } catch (error) {
-          notify(`Hospital request history could not be loaded: ${apiErrorMessage(error)}`);
-        }
-      } else {
-        notify('Signed in');
-      }
+      notify('Signed in');
       nav('/app');
     } catch (error) {
       setFormError(apiErrorMessage(error));
@@ -83,9 +64,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       {registering && <div role="radiogroup" aria-label="Account type" className="grid grid-cols-3 gap-2">{['Donor', 'Hospital', 'Blood Bank'].map((item) => <button type="button" role="radio" aria-checked={role === item} key={item} onClick={() => setRole(item)} className={`rounded-lg border p-2 text-sm ${role === item ? 'border-red bg-red-50 text-red' : 'border-navy/20'}`}>{item}</button>)}</div>}
       {registering && <>
         <label className="text-sm">{role === 'Donor' ? 'Full name' : 'Organisation name'}<input className="inp mt-1" value={name} onChange={(event) => setName(event.target.value)} aria-invalid={!!errors.name} />{errors.name && <span role="alert" className="text-xs text-red">{errors.name}</span>}</label>
-        {role === 'Donor' && <label className="text-sm">Blood group<select className="inp mt-1" value={bloodGroup} onChange={(event) => setBloodGroup(event.target.value)}>{['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((group) => <option key={group}>{group}</option>)}</select></label>}
         <label className="text-sm">Phone<input className="inp mt-1" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} aria-invalid={!!errors.phone} />{errors.phone && <span role="alert" className="text-xs text-red">{errors.phone}</span>}</label>
-        <label className="text-sm">City<input className="inp mt-1" value={city} onChange={(event) => setCity(event.target.value)} /></label>
       </>}
       <label className="text-sm">Email<input className="inp mt-1" type="email" value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={!!errors.email} />{errors.email && <span role="alert" className="text-xs text-red">{errors.email}</span>}</label>
       <label className="text-sm">Password<input className="inp mt-1" type="password" autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} />{errors.password && <span role="alert" className="text-xs text-red">{errors.password}</span>}</label>

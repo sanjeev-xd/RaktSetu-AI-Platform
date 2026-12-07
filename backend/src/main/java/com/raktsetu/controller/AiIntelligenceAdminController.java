@@ -2,12 +2,14 @@ package com.raktsetu.controller;
 
 import com.raktsetu.dto.ai.AiIntelligenceDtos.*;
 import com.raktsetu.service.AiIntelligenceClient;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@ConditionalOnProperty(name = "raktsetu.experimental-ai.enabled", havingValue = "true", matchIfMissing = true)
 @RequestMapping("/api/admin/ai/intelligence")
 public class AiIntelligenceAdminController {
     private final AiIntelligenceClient client;

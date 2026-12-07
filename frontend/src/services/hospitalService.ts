@@ -1,4 +1,43 @@
 import {api,USE_MOCKS,delay} from './api';
+import {isMissingProfile} from './apiErrors';
+export type OrganizationRole = 'hospital' | 'bank';
+export interface OrganizationInput {
+  name: string;
+  registrationNumber: string;
+  address: string;
+  city: string;
+  latitude: number;
+  longitude: number;
+}
+export interface OrganizationProfile extends OrganizationInput {
+  id: string;
+  verified: boolean;
+  verificationStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+  rejectionReason: string | null;
+}
+type OrganizationResponse = Omit<OrganizationProfile, 'name'> & {name?: string; hospitalName?: string};
+const organizationPath = (role: OrganizationRole) => role === 'bank' ? '/blood-banks/me' : '/hospitals/me';
+const normalizeOrganization = (data: OrganizationResponse): OrganizationProfile => ({
+  ...data, name: data.name ?? data.hospitalName ?? '',
+});
+
+export const organizationService = {
+  async load(role: OrganizationRole) {
+    try {
+      return normalizeOrganization((await api.get<OrganizationResponse>(organizationPath(role))).data);
+    } catch (error) {
+      if (isMissingProfile(error)) return null;
+      throw error;
+    }
+  },
+  async save(role: OrganizationRole, input: OrganizationInput, exists: boolean) {
+    const {name, ...fields} = input;
+    const body = role === 'bank' ? {...fields, name} : {...fields, hospitalName: name};
+    const path = organizationPath(role);
+    const response = exists ? await api.put<OrganizationResponse>(path, body) : await api.post<OrganizationResponse>(path, body);
+    return normalizeOrganization(response.data);
+  },
+};
 export interface HospitalProfile {
   id: string;
   hospitalName: string;

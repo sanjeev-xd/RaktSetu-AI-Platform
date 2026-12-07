@@ -419,7 +419,8 @@ test('donor rewards renders milestone, certificate download and benefit states',
   URL.createObjectURL = () => 'blob:certificate-test';
   URL.revokeObjectURL = () => {};
   h.dom.window.HTMLAnchorElement.prototype.click = function () { downloaded = this.download; };
-  const base = {donationReference: 'REQ-01234567', donationDate: '2026-12-01', issuedAt: '2026-12-01T00:00:00Z'};
+  const base = {donationReference: 'REQ-01234567', donationDate: '2026-12-08',
+    issuedAt: '2026-12-07T18:30:00Z', issuanceDate: '2026-12-08'};
   api.get = async (url: string) => {
     calls.push(url);
     if (url.endsWith('/pdf')) {
@@ -431,8 +432,10 @@ test('donor rewards renders milestone, certificate download and benefit states',
       policy: {certificates: true, points: 7, milestone: 2, assistance: true, reminderDays: -1},
       assistanceTerms: 'Availability and clinical urgency apply.',
     }};
-    return {data: {totalElements: 3, content: [
+    return {data: {totalElements: 4, content: [
       {...base, id: 'certificate-fixture', kind: 'CERTIFICATE', donorName: longName, issuer: 'Fixture Hospital ' + 'International Community Medical Centre '.repeat(4)},
+      {...base, id: 'before-midnight', kind: 'CERTIFICATE', donorName: longName, issuer: 'Fixture Hospital',
+        donationReference: 'REQ-BEFORE', donationDate: '2026-12-07', issuedAt: '2026-12-07T18:29:59Z', issuanceDate: '2026-12-07'},
       {...base, id: 'active-fixture', kind: 'BENEFIT', status: 'ACTIVE', expiresAt: '2027-06-01T00:00:00Z'},
       {...base, id: 'expired-fixture', kind: 'BENEFIT', status: 'EXPIRED', expiresAt: '2026-11-01T00:00:00Z'},
     ]}};
@@ -442,6 +445,8 @@ test('donor rewards renders milestone, certificate download and benefit states',
     assert.match(h.rootNode.textContent ?? '', /1 of 2 recorded donations/);
     assert.match(h.rootNode.textContent ?? '', /Conditional assistance · Active/);
     assert.match(h.rootNode.textContent ?? '', /Conditional assistance · Expired/);
+    assert.match(h.rootNode.textContent ?? '', /REQ-01234567 · 8 December 2026/);
+    assert.match(h.rootNode.textContent ?? '', /REQ-BEFORE · 7 December 2026/);
     const click = (label: string) => act(async () => {
       [...h.rootNode.querySelectorAll('button')].find(button => button.textContent === label)!.click();
     });
@@ -451,6 +456,10 @@ test('donor rewards renders milestone, certificate download and benefit states',
     const paper = h.dom.window.document.querySelector('body > .certificate-print');
     assert.equal(paper?.querySelector('.certificate-name')?.textContent, longName);
     assert.equal(paper?.querySelector('button, nav, aside'), null);
+    for (const certificate of [h.rootNode.querySelector('.donation-certificate'), paper]) {
+      assert.deepEqual(Array.from(certificate!.querySelectorAll('dd')).slice(1).map(value => value.textContent),
+        ['8 December 2026', '8 December 2026']);
+    }
     await click('Print');
     assert.equal(printed, 1);
     assert.match(h.rootNode.textContent ?? '', /Fixture Hospital/);

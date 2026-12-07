@@ -13,18 +13,37 @@ pgpass.conf
 *.pfx
 *.jks
 credentials.json
+runtime-credentials.json
+secrets.dpapi
+.secrets.dpapi.*.new
+init-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*
+.init-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*.new
 secrets/
 local-secrets/
 
 # Databases, checkpoints and archives
 pgdata/
+postgres/
 postgres-data/
 postgresql-data/
+postgres-init-*/
 backups/
+db-backups/
+database-backups/
+dumps/
+db-dumps/
+database-dumps/
 checkpoints/
 secure-checkpoints/
 *.dump
+*.pgdump
 *.backup
+*.dump.sql
+*.backup.sql
+database-dump*.sql
+database-backup*.sql
+pg_dump*.sql
+/exports/**/*.sql
 *.bak
 *.db
 *.sqlite*
@@ -32,6 +51,21 @@ secure-checkpoints/
 *.7z
 *.tar
 *.gz
+
+# Persistent Mode data and supervisor artifacts
+/Persistent/
+/runtime/
+**/RaktSetu/Persistent/
+persistent-runtime/
+raktsetu-persistent-build-*/
+raktsetu-persistent-e2e-*/
+postmaster.pid
+postmaster.opts
+supervisor.lock
+stop.signal
+cluster-created
+/session.json
+/initialized
 
 # Dependencies and generated output
 node_modules/

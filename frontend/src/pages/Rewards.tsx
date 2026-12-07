@@ -9,7 +9,7 @@ type Kind = 'CERTIFICATE' | 'POINTS' | 'BADGE' | 'BENEFIT';
 type Policy = { certificates: boolean; points: number; milestone: number; assistance: boolean; reminderDays: number };
 type Summary = { recognitionPoints: number; completedDonations: number; nextEligibleDate: string | null; policy: Policy; assistanceTerms: string };
 type Reward = { id: string; donorProfileId: string | null; kind: Kind; rewardKey: string; points: number; donationReference: string;
-  donationDate: string; issuedAt: string; expiresAt: string | null; status: 'ACTIVE' | 'EXPIRED' | null;
+  donationDate: string; issuanceDate: string; expiresAt: string | null; status: 'ACTIVE' | 'EXPIRED' | null;
   donorName: string | null; issuer: string | null };
 type RewardPage = { content: Reward[]; totalElements: number; page: number; size: number };
 type Statistics = { policy: Policy; totals: { certificates: number; recognitionPoints: number; badges: number; activeBenefits: number; expiredBenefits: number } };
@@ -128,10 +128,10 @@ export function DonorRewards() {
     <EventList data={events} page={page} setPage={setPage} onCertificate={setSelected} />
     {selected && <section className="space-y-3" aria-label="Certificate preview">
       <DonationCertificate name={selected.donorName} hospital={selected.issuer} id={selected.id}
-        donationDate={day(selected.donationDate)} issuanceDate={day(selected.issuedAt)} />
+        donationDate={day(selected.donationDate)} issuanceDate={day(selected.issuanceDate)} />
       {createPortal(<div className="certificate-print" aria-hidden="true">
         <DonationCertificate name={selected.donorName} hospital={selected.issuer} id={selected.id}
-          donationDate={day(selected.donationDate)} issuanceDate={day(selected.issuedAt)} />
+          donationDate={day(selected.donationDate)} issuanceDate={day(selected.issuanceDate)} />
       </div>, document.body)}
       <div className="flex flex-wrap gap-2">
         <button className="btn-p" disabled={downloading} onClick={() => void download(selected)}>{downloading ? 'Downloading…' : 'Download PDF'}</button>
@@ -155,7 +155,7 @@ function EventList({data, page, setPage, onCertificate}: {
     <ul className="grid gap-3 sm:grid-cols-2">
       {data.value.content.map(event => <li key={event.id} className="card min-w-0">
         <p className="font-semibold">{eventDescription(event)}</p>
-        <p className="break-all text-sm">{event.donationReference} · {day(event.issuedAt)}</p>
+        <p className="break-all text-sm">{event.donationReference} · {day(event.issuanceDate)}</p>
         {event.donorProfileId && <p className="break-all text-sm">Donor profile {event.donorProfileId}</p>}
         {event.expiresAt && <p className="text-sm">Valid until {day(event.expiresAt)}{event.status === 'ACTIVE'
           ? ' · ' + Math.max(0, Math.ceil((Date.parse(event.expiresAt) - Date.now()) / 86400000)) + ' days remaining' : ''}</p>}

@@ -1,5 +1,6 @@
 package com.raktsetu.service;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.raktsetu.entity.DonorContactRequest;
 import com.raktsetu.entity.DonorProfile;
 import com.raktsetu.enums.DonorContactStatus;
@@ -218,5 +219,10 @@ public class DonorRewardsService {
     public record EventPage(List<RewardEvent> content, long totalElements, int page, int size) {}
     public record RewardEvent(UUID id, UUID donorProfileId, UUID actorUserId, String kind, String rewardKey, int points,
                               String donationReference, LocalDate donationDate, Instant issuedAt, Instant expiresAt,
-                              String status, String donorName, String issuer) {}
+                              String status, String donorName, String issuer) {
+        @JsonProperty
+        public LocalDate issuanceDate() {
+            return issuedAt.atZone(DonorContactRequest.DONATION_ZONE).toLocalDate();
+        }
+    }
 }

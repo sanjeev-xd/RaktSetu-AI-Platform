@@ -17,6 +17,7 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.UUID;
 
@@ -27,6 +28,7 @@ import java.util.UUID;
 }, uniqueConstraints = @UniqueConstraint(name = "uk_donor_contact_request_pair",
         columnNames = {"blood_request_id", "donor_profile_id"}))
 public class DonorContactRequest {
+    public static final ZoneId DONATION_ZONE = ZoneId.of("Asia/Kolkata");
     @Id
     private UUID id;
 

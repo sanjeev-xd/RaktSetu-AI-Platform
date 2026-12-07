@@ -15,5 +15,7 @@ public record BloodBankProfileResponse(
         boolean verified,
         Instant verifiedAt,
         Instant createdAt,
+        com.raktsetu.enums.VerificationStatus verificationStatus,
+        String rejectionReason,
         Instant updatedAt
 ) {}

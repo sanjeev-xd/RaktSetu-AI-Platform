@@ -163,6 +163,9 @@ public class BloodBankRequestAssignmentService {
                 || (decision == BloodBankRequestDecision.ACCEPTED && !sessions.operational(participants.get(hospital)))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A participating account is unavailable");
         }
+        if (!bankProfileRepository.existsByIdAndVerifiedTrue(bank.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A verified blood bank profile is required to decide assignments");
+        }
         BloodRequest request = requestRepository.findForUpdateById(reference.requestId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Blood request not found"));
         if (request.getStatus() != BloodRequestStatus.CREATED) {
@@ -342,7 +345,7 @@ public class BloodBankRequestAssignmentService {
                         "An owning blood bank profile is required for assignments"));
     }
 
-    private BloodBankProfile requireVerifiedBankOwner(String email) {
+    BloodBankProfile requireVerifiedBankOwner(String email) {
         BloodBankProfile profile = requireBankOwner(email);
         if (!profile.isVerified()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,

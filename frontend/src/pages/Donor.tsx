@@ -28,7 +28,10 @@ function LiveDonorHome(){
     if(profileResult.status==='fulfilled'){setProfile(profileResult.value);setProfileMissing(false)}
     else if(axios.isAxiosError(profileResult.reason)&&profileResult.reason.response?.status===404){setProfile(null);setProfileMissing(true)}
     else setError(apiErrorMessage(profileResult.reason));
-    if(requestsResult.status==='fulfilled')setRequests(requestsResult.value);else setError(current=>current||apiErrorMessage(requestsResult.reason));
+    if(requestsResult.status==='fulfilled')setRequests(requestsResult.value);
+    else if (!(axios.isAxiosError(requestsResult.reason) && requestsResult.reason.response?.status===404 &&
+      profileResult.status==='rejected' && axios.isAxiosError(profileResult.reason) && profileResult.reason.response?.status===404))
+      setError(current=>current||apiErrorMessage(requestsResult.reason));
     setLoading(false)};
   useEffect(()=>{void refresh()},[]);
   const decide=async(id:string,status:'ACCEPTED'|'REJECTED')=>{setBusy(id);setError('');try{await donorService.respond(id,status);await refresh()}catch(e){setError(apiErrorMessage(e))}finally{setBusy('')}};

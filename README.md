@@ -15,7 +15,7 @@ Hospitals, blood banks and donors need a shared way to coordinate requests, chec
 | --- | --- |
 | Donor | Manage a donor profile and availability, respond to hospital invitations and view donation history. |
 | Hospital | Manage profiles, submit blood requests, coordinate donor contact, review bank fulfilment and handle public assistance intake. |
-| Blood bank | Manage inventory by blood group and component, process request assignments and review release history. |
+| Blood bank | Manage inventory by blood group and component, process assignments and releases, record aggregate donation intake, and view bank-scoped stock, expiry and activity analytics. |
 | Administration | Review account and organization verification, monitor platform activity and inventory, and inspect AI registry and assessment records. |
 | Public Blood Search | Search published blood availability by location, blood group and component. Confirm availability with the provider. |
 | Public Blood Assistance | Submit an assistance request to a participating hospital and use the issued tracking credentials to check its status. |
@@ -64,12 +64,21 @@ flowchart LR
 
 ## Run locally
 
-Use Java 21, Node.js 24 with npm, Python 3.14.4 with uv and network access for dependencies on first install. The full workflow also requires an isolated, migrated PostgreSQL 18 database. See [developer setup](docs/development.md) for environment variables, component startup and troubleshooting, and [database assets](database/README.md) for migration dependencies. A blank-to-ready PostgreSQL installation from the repository has yet to be verified.
-
-On the original Windows rehearsal machine, run the dependency installer once and then check and start the demo from the repository root.
+Use Java 21, Node.js 24 with npm, Python 3.14.4 with uv, PostgreSQL 18 and network access for dependencies on first install. Use **Persistent Mode** for normal local use on Windows.
 
 ```powershell
-./scripts/Install-RaktSetuDependencies.ps1
+.\scripts\Install-RaktSetuDependencies.ps1
+.\Start-RaktSetu.ps1 -Persistent
+.\Stop-RaktSetu.ps1 -Persistent
+```
+
+On first launch, enter the administrator email, phone and password. The database and Windows-protected application secrets live under `%LOCALAPPDATA%\RaktSetu\Persistent`. Later launches reuse the database and credentials. See the [developer guide](docs/development.md#persistent-mode) for backup and restore.
+
+[Fresh Mode](docs/development.md#fresh-mode) starts a new disposable prototype instance with a synthetic administrator. Run `.\Start-RaktSetu.ps1 -Fresh` when you need a clean test instance.
+
+On the original Windows rehearsal machine, the existing demo launcher checks and clones its accepted baseline.
+
+```powershell
 ./Start-RaktSetu.ps1 -Check
 ./Start-RaktSetu.ps1
 ```
@@ -80,7 +89,7 @@ The demo uses the existing synthetic baseline on `127.0.0.1:5435`. Enter credent
 
 The local handover records acceptance of the five development priorities within the isolated college-prototype scope. See [testing](testing/README.md) for the accepted scenarios and component test commands. See [architecture and API](docs/architecture.md) for roles, data relationships and safeguards.
 
-The prototype uses role and ownership checks, password hashing, restricted database access and token-protected internal AI routes. Use synthetic data for demonstrations. AI recommendations are advisory and experimental. Real-world clinical validation, a reproducible database bootstrap, deployment hardening and operational monitoring remain future work. See [AI methodology](docs/ai-methodology.md).
+The prototype uses role and ownership checks, password hashing, restricted database access and token-protected internal AI routes. Synthetic AI assessments are confined to demonstration workflows. Persistent Mode starts with empty operational tables. Real-world clinical validation, deployment hardening and operational monitoring remain future work. See [AI methodology](docs/ai-methodology.md).
 
 ## Developer
 

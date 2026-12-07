@@ -29,7 +29,7 @@ In PowerShell, set a temporary local credential without printing it and bind to 
 
 Then run:
 
-    uv run uvicorn app.main:app --no-access-log
+    uv run uvicorn app.phase_i:app --no-access-log
 
 Liveness check:
 

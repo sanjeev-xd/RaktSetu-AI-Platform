@@ -155,6 +155,16 @@ def create_demo(target, workspace, admin, runtime, before):
         raise RuntimeError("Dedicated demo application datasource verification failed")
 
 
+def install_demo_intake(target, admin):
+    if target != p4.phase_g.TARGET or not re.fullmatch(r"raktsetu_demo_[0-9a-f]{32}", target):
+        raise RuntimeError("Demo intake migration destination rejected")
+    env = p4.clean_env() | {"PGPASSWORD": admin, "PGCONNECT_TIMEOUT": "5"}
+    subprocess.run([str(p4.phase_g.PSQL), "-X", "-w", "-q", "-h", "127.0.0.1", "-p", "5435",
+                    "-U", "postgres", "-d", target, "-v", "app_role=raktsetu",
+                    "-f", str(ROOT / "scripts/phase16-bank-donation-intake.sql")],
+                   env=env, stdout=subprocess.DEVNULL, check=True, timeout=30)
+
+
 def app_ready(ai, base, web, token, email, password):
     request = Request(ai + "/api/v1/readyz", headers={"X-Service-Token": token})
     with urlopen(request, timeout=5) as response:
@@ -220,6 +230,7 @@ def main():
                 raise RuntimeError("Rehearsal source did not match the accepted synthetic fingerprint")
             try:
                 create_demo(target, workspace, admin, runtime, before)
+                install_demo_intake(target, admin)
                 email = provision_admin(target, admin, demo_password)
                 if stop_signal.exists():
                     return
