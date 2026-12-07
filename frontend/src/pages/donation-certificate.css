@@ -1,0 +1,217 @@
+.donation-certificate {
+  --certificate-ivory: #fffdf8;
+  --certificate-maroon: #6f2236;
+  --certificate-navy: #1b273e;
+  --certificate-gold: #aa8440;
+  container-type: inline-size;
+  color: var(--certificate-navy);
+}
+
+.certificate-paper {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  min-height: 70.7cqw;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(.75rem, 1.7cqw, 1.4rem);
+  padding: max(1.5rem, 5.8cqw) max(1.3rem, 8cqw) max(1.6rem, 5.6cqw);
+  background: var(--certificate-ivory);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.certificate-frame {
+  position: absolute;
+  z-index: -1;
+  inset: max(.42rem, 2.3cqw);
+  border: 2px solid var(--certificate-maroon);
+  pointer-events: none;
+}
+
+.certificate-frame::before {
+  position: absolute;
+  inset: max(.25rem, .9cqw);
+  border: 1px solid var(--certificate-gold);
+  content: '';
+}
+
+.certificate-corner {
+  position: absolute;
+  width: 7cqw;
+  height: 7cqw;
+  border-top: 1px solid var(--certificate-gold);
+  border-left: 1px solid var(--certificate-gold);
+}
+
+.certificate-corner::after {
+  position: absolute;
+  top: .7cqw;
+  left: .7cqw;
+  width: .85cqw;
+  height: .85cqw;
+  transform: rotate(45deg);
+  background: var(--certificate-gold);
+  content: '';
+}
+
+.certificate-corner.top-left { top: 1.45cqw; left: 1.45cqw; }
+.certificate-corner.top-right { top: 1.45cqw; right: 1.45cqw; transform: rotate(90deg); }
+.certificate-corner.bottom-right { right: 1.45cqw; bottom: 1.45cqw; transform: rotate(180deg); }
+.certificate-corner.bottom-left { bottom: 1.45cqw; left: 1.45cqw; transform: rotate(270deg); }
+
+.certificate-watermark {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 26cqw;
+  height: 26cqw;
+  transform: translate(-50%, -50%);
+  color: #f6ece3;
+}
+
+.certificate-header,
+.certificate-recipient,
+.certificate-footer { width: 100%; }
+
+.certificate-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .35em;
+  font: 700 clamp(1rem, 2.6cqw, 1.7rem)/1.1 Georgia, 'Times New Roman', serif;
+}
+
+.certificate-brand svg {
+  width: max(1.2rem, 3cqw);
+  height: max(1.2rem, 3cqw);
+  color: var(--certificate-maroon);
+}
+
+.certificate-header h2 {
+  margin: .5em 0 0;
+  color: var(--certificate-maroon);
+  font: 700 clamp(1.25rem, 4.15cqw, 3.4rem)/1.12 Georgia, 'Times New Roman', serif;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.certificate-rule {
+  width: 23%;
+  height: 1px;
+  margin: max(.55rem, 1.5cqw) auto 0;
+  background: var(--certificate-gold);
+}
+
+.certificate-recipient > p:first-child {
+  font-size: clamp(.76rem, 1.7cqw, 1.1rem);
+  letter-spacing: .1em;
+}
+
+.certificate-name {
+  margin: .2em auto;
+  color: var(--certificate-maroon);
+  font: italic 500 clamp(1.4rem, 4.8cqw, 3.8rem)/1.12 Georgia, 'Times New Roman', serif;
+}
+
+.certificate-message {
+  max-width: 64ch;
+  margin-inline: auto;
+  font: clamp(.85rem, 2cqw, 1.3rem)/1.4 Georgia, 'Times New Roman', serif;
+}
+
+.certificate-seal {
+  display: grid;
+  flex: none;
+  place-content: center;
+  justify-items: center;
+  gap: .25em;
+  width: max(3.5rem, 8.6cqw);
+  aspect-ratio: 1;
+  border: 3px double var(--certificate-gold);
+  border-radius: 50%;
+  color: var(--certificate-maroon);
+  font-size: max(.44rem, .85cqw);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.certificate-seal svg { width: 1.35em; height: 1.35em; }
+
+.certificate-footer {
+  padding-top: .6em;
+  border-top: 1px solid var(--certificate-gold);
+  font-size: clamp(.7rem, 1.4cqw, .96rem);
+}
+
+.certificate-footer dl {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr;
+  gap: .75em;
+  margin-bottom: .65em;
+}
+
+.certificate-footer dl > div { min-width: 0; }
+.certificate-footer dt,
+.certificate-id span { color: var(--certificate-maroon); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.certificate-footer dd { margin-top: .2em; font-family: Georgia, 'Times New Roman', serif; }
+.certificate-id, .certificate-disclaimer { margin-top: .3em; }
+.certificate-disclaimer { font-size: .88em; }
+
+.certificate-print { display: none; }
+
+@container (max-width: 440px) {
+  .certificate-footer dl { grid-template-columns: 1fr 1fr; }
+  .certificate-footer dl > :first-child { grid-column: 1 / -1; }
+}
+
+@page donation-certificate { size: A4 landscape; margin: 0; }
+
+@media print {
+  html:has(> body > .certificate-print),
+  body:has(> .certificate-print) {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body:has(> .certificate-print) > :not(.certificate-print) { display: none !important; }
+
+  body > .certificate-print {
+    display: block;
+    page: donation-certificate;
+    width: 296mm;
+    height: 209mm;
+    margin: 0 auto;
+    break-inside: avoid;
+    overflow: clip;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .certificate-print .certificate-paper {
+    box-sizing: border-box;
+    min-height: 0;
+    height: 209mm;
+    padding-block: 15mm;
+    gap: 2.7mm;
+  }
+
+  .certificate-print .certificate-brand { font-size: 6mm; }
+  .certificate-print .certificate-header h2 { font-size: 10.5mm; }
+  .certificate-print .certificate-recipient > p:first-child { font-size: 4.4mm; }
+  .certificate-print .certificate-name { font-size: 10mm; }
+  .certificate-print .certificate-name[data-long] { font-size: 6.5mm; line-height: 1.06; }
+  .certificate-print .certificate-message { font-size: 5mm; }
+  .certificate-print .certificate-footer { font-size: 3.3mm; }
+  .certificate-print .certificate-footer dl > :first-child dd { font-size: 2.8mm; line-height: 1.15; }
+}
