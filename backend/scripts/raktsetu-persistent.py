@@ -4,7 +4,6 @@ import base64
 from contextlib import ExitStack, contextmanager
 import ctypes
 from ctypes import wintypes
-import getpass
 import hashlib
 import importlib.util
 import json
@@ -198,16 +197,12 @@ def prepare_cluster(home, workspace, values, env):
         raise RuntimeError("The persistent cluster directory is missing. Restore a backup before starting.")
     # A failed init leaves a separate, unused staging directory for diagnosis.
     staging = home / ("postgres-init-" + uuid.uuid4().hex)
-    password_file = home / ("init-" + uuid.uuid4().hex)
-    try:
-        atomic(password_file, (values["pg_password"] + "\n").encode("ascii"))
+    with tools.init_security.initdb_password_file(home, values["pg_password"]) as password_file:
         run_logged(workspace, "initdb", [PG / "initdb.exe", "-D", staging, "-U", "postgres",
                    "--auth=scram-sha-256", "--encoding=UTF8", "--locale=C", f"--pwfile={password_file}"],
                    ROOT, env, 120)
-        staging.rename(directory)
-        atomic(home / "cluster-created", b"18\n")
-    finally:
-        password_file.unlink(missing_ok=True)
+    staging.rename(directory)
+    atomic(home / "cluster-created", b"18\n")
     return directory
 
 
@@ -303,6 +298,7 @@ def build_backend(workspace, env):
 def running(home, credentials):
     tools.requirements()
     with exclusive(home), owned_job() as job, ExitStack() as stack:
+        tools.init_security.remove_stale_password_files(home)
         session = uuid.uuid4().hex
         state_path = home / "session.json"
         if state_path.exists():
@@ -421,8 +417,8 @@ def prompt(email=None):
         raise RuntimeError("Run first-time administrator setup in an interactive terminal.")
     email = email or input("Initial administrator email: ")
     phone = input("Administrator phone: ")
-    password = getpass.getpass("Initial administrator password: ")
-    if password != getpass.getpass("Confirm administrator password: "):
+    password = tools.init_security.read_hidden_password("Initial administrator password: ")
+    if password != tools.init_security.read_hidden_password("Confirm administrator password: "):
         raise RuntimeError("The two passwords differ. No administrator was created.")
     return email, phone, password
 

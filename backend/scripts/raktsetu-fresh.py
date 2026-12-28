@@ -2,7 +2,7 @@
 import argparse
 import base64
 import contextlib
-import getpass
+import importlib.util
 import os
 from pathlib import Path
 import secrets
@@ -22,6 +22,10 @@ FRONTEND = ROOT / "frontend"
 AI = ROOT / "ai-service"
 PG = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "PostgreSQL/18/bin"
 HTTP = build_opener(ProxyHandler({}))
+security_spec = importlib.util.spec_from_file_location("raktsetu_init_security",
+                                                       Path(__file__).with_name("raktsetu_init_security.py"))
+init_security = importlib.util.module_from_spec(security_spec)
+security_spec.loader.exec_module(init_security)
 
 
 def local_env():
@@ -89,6 +93,9 @@ def fresh_stack(admin_password):
     requirements()
     target = BACKEND / "target"
     target.mkdir(exist_ok=True)
+    legacy_file = next(target.glob("raktsetu-fresh-*/init-password"), None)
+    if legacy_file is not None:
+        raise RuntimeError(f"Legacy Fresh Mode credential file needs manual review: {legacy_file}")
     workspace = Path(tempfile.mkdtemp(prefix="raktsetu-fresh-", dir=target))
     print(f"Fresh Mode logs and database: {workspace}", flush=True)
     env = local_env()
@@ -98,16 +105,12 @@ def fresh_stack(admin_password):
         raise RuntimeError("Could not reserve distinct ports. Retry Fresh Mode.")
     pg_password = secrets.token_urlsafe(32)
     app_password = secrets.token_urlsafe(32)
-    password_file = workspace / "init-password"
-    password_file.write_text(pg_password + "\n", encoding="ascii")
-    try:
+    with init_security.initdb_password_file(target / "raktsetu-fresh-credentials", pg_password) as password_file:
         with (workspace / "initdb.log").open("wb") as log:
             subprocess.run([PG / "initdb.exe", "-D", database_dir, "-U", "postgres",
                             "--auth=scram-sha-256", "--encoding=UTF8", "--locale=C",
                             f"--pwfile={password_file}"], env=env, stdout=log, stderr=subprocess.STDOUT,
                            check=True, timeout=90)
-    finally:
-        password_file.unlink(missing_ok=True)
 
     pg_options = ["-h", "127.0.0.1", "-p", str(pg_port), "-U", "postgres"]
     sql_env = env | {"PGPASSWORD": pg_password, "PGOPTIONS": "-c log_min_error_statement=panic",
@@ -215,7 +218,7 @@ def main():
         requirements()
         print("Fresh Mode dependency check passed.")
         return
-    password = getpass.getpass("Choose a password for the synthetic Fresh Mode administrator: ")
+    password = init_security.read_hidden_password("Choose a password for the synthetic Fresh Mode administrator: ")
     if not 12 <= len(password.encode("utf-8")) <= 72:
         parser.error("Choose an administrator password of 12–72 UTF-8 bytes.")
     with fresh_stack(password) as (_, web, _):

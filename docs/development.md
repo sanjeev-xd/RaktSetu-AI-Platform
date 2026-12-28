@@ -32,6 +32,12 @@ Files in [database/migrations](../database/migrations/) apply in numeric order. 
 
 The backup and restore commands require stopped PostgreSQL and refuse to overwrite an existing destination. A restored physical cluster requires compatible PostgreSQL 18 binaries. The DPAPI keys require the same Windows user profile and machine. This procedure is for local recovery; cross-machine recovery requires a separately planned migration of the database and application keys.
 
+### Initialization credentials
+
+Fresh and Persistent setup require a Windows terminal that supports hidden password entry. Setup stops if hidden entry is unavailable. PostgreSQL initialization reads a temporary file whose Windows access list grants access only to the current user and SYSTEM. The launcher removes the file as soon as initialization finishes, fails, or is interrupted normally.
+
+A forced process kill, OS crash, or power loss can leave a temporary file on disk. The next startup for the same credential directory checks for stale launcher files under a lock and removes matching regular files. Keep the local storage private and avoid copying temporary credential folders. If Fresh Mode reports a legacy `init-password` file from an earlier launcher, check that the old initialization has stopped before removing that file. Leave its database directory intact.
+
 ## Original Windows demonstration
 
 The root launcher assumes the accepted synthetic source `raktsetu_phasef_test`, PostgreSQL 18 on loopback port 5435, the existing rehearsal roles and the Windows PostgreSQL client under Program Files. It checks dependencies and queries the baseline before cloning it. The dependency installer prepares the package environments. See the [root startup commands](../README.md#run-locally).

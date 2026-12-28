@@ -2,6 +2,8 @@
 
 **Blood donation and supply coordination · College prototype**
 
+> **Academic final-year project prototype.** AI training and evaluation used synthetic data. AI predictions are experimental. RaktSetu AI has not been clinically validated and must not be used for clinical or emergency decisions. Production use requires further validation and approval.
+
 ![React](https://img.shields.io/badge/React-TypeScript-087ea4)
 ![Spring Boot](https://img.shields.io/badge/Java-Spring%20Boot-6db33f)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
