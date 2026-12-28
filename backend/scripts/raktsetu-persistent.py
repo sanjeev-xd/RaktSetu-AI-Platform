@@ -359,6 +359,7 @@ GRANT CONNECT ON DATABASE raktsetu_persistent TO raktsetu_persistent_app;
                                        "RAKTSETU_PERSISTENT_AI_PORT": str(ai_port),
                                        "RAKTSETU_PERSISTENT_STOP_FILE": str(service_stop)}, service_stop)
         tools.wait_for(ai_process, lambda: tools.http_ok(ai + "/healthz"), "Persistent FastAPI failed to start.")
+        tools.check_fixture(ai, values["ai_token"])
         api_env = env | {"DB_URL": f"jdbc:postgresql://127.0.0.1:{pg_port}/{DATABASE}", "DB_USERNAME": APP_ROLE,
                          "DB_PASSWORD": values["app_password"], "JWT_SECRET_BASE64": values["jwt"],
                          "APP_CORS_ALLOWED_ORIGINS": web, "RAKTSETU_AI_SERVICE_TOKEN": values["ai_token"],
@@ -367,7 +368,7 @@ GRANT CONNECT ON DATABASE raktsetu_persistent TO raktsetu_persistent_app;
         api = launch(stack, job, workspace, "api", ["java", "-jar", jar, "--spring.profiles.active=dev",
                      "--server.address=127.0.0.1", f"--server.port={api_port}", "--server.shutdown=graceful",
                      "--spring.lifecycle.timeout-per-shutdown-phase=5s", f"--raktsetu.ai.service.base-url={ai}",
-                     f"--raktsetu.local-stop-file={service_stop}", "--raktsetu.experimental-ai.enabled=false",
+                     f"--raktsetu.local-stop-file={service_stop}", "--raktsetu.experimental-ai.enabled=true",
                      "--app.assistance.enabled=true", "--app.assistance.tracking-version=1",
                      "--app.rewards.certificates=true"], BACKEND, api_env, service_stop)
         tools.wait_for(api, lambda: tools.http_ok(base + "/api/health"), "Persistent Spring Boot failed to start. See api.log.")

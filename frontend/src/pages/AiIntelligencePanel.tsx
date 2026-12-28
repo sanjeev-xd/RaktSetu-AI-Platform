@@ -30,6 +30,9 @@ const views = [
   { label: 'Inventory and expiry', path: 'inventory/assess' },
   { label: 'Donor recommendations', path: 'donors/recommend' },
 ] as const;
+const unavailable = 'The experimental service is temporarily unavailable.';
+const unsafe = 'Assessment blocked because the synthetic safety checks failed.';
+const configuration = 'Experimental service configuration is incomplete. Check the fixture routes and service authentication.';
 const endpoint = '/admin/ai/intelligence';
 
 function checked<T>(body: Experimental<T>) {
@@ -57,6 +60,15 @@ export default function AiIntelligencePanel() {
     async function load() {
       try {
         const options = { signal: request.signal };
+        const { data: status } = await api.get<{state: string; retryable: boolean}>(
+          endpoint + '/status', options);
+        if (request.signal.aborted) return;
+        if (status?.state !== 'ready' || status.retryable !== false) {
+          setError(status?.state === 'disabled' ? 'Experimental assessments are disabled in this mode.'
+            : status?.state === 'misconfigured' ? configuration
+            : status?.state === 'unavailable' && status.retryable === true ? unavailable : unsafe);
+          return;
+        }
         const capability = await api.get<Experimental<{ modelActivated: boolean }>>(
           endpoint + '/capabilities', options);
         if (checked(capability.data).modelActivated !== false) throw new Error('Unexpected model state.');
@@ -69,10 +81,13 @@ export default function AiIntelligencePanel() {
         if (!request.signal.aborted) setRows(assessments);
       } catch (cause) {
         if (!request.signal.aborted) {
-          const status = (cause as { response?: { status?: number } })?.response?.status;
+          setReadiness('');
+          const failure = cause as { response?: { status?: number }; isAxiosError?: boolean };
+          const status = failure?.response?.status;
           setError(status === 401 || status === 403 ? 'Administrator access is required.'
-            : status === 503 || status === 504 ? 'The experimental service is temporarily unavailable.'
-              : 'Unable to load the experimental assessment.');
+            : status === 404 ? configuration
+            : status === 503 || status === 504 || (!status && failure?.isAxiosError) ? unavailable
+            : unsafe);
         }
       } finally {
         if (!request.signal.aborted) setLoading(false);
@@ -89,14 +104,14 @@ export default function AiIntelligencePanel() {
       <p className="text-sm text-navy/70">Synthetic fixture synthetic-v1. Advisory only. Clinical review required.</p>
       {readiness && <p role="status" className="text-sm">{readiness}</p>}
     </header>
-    <div className="flex flex-wrap gap-2" aria-label="Assessment">
+    {readiness && !error && <div className="flex flex-wrap gap-2" aria-label="Assessment">
       {views.map(option => <button key={option.path} type="button" aria-pressed={view === option}
         className="rounded-lg border border-navy/20 px-3 py-2 text-sm aria-pressed:bg-red-50"
         onClick={() => setView(option)}>{option.label}</button>)}
-    </div>
+    </div>}
     {loading && <p role="status">Loading synthetic assessment…</p>}
-    {error && <div><p role="alert">{error}</p><button type="button" className="btn-p"
-      onClick={() => setAttempt(value => value + 1)}>Retry</button></div>}
+    {error && <div><p role="alert">{error}</p>{error === unavailable && <button type="button" className="btn-p"
+      onClick={() => setAttempt(value => value + 1)}>Retry</button>}</div>}
     {!loading && !error && rows.length === 0 && <p>No synthetic assessments are available.</p>}
     <div className="grid gap-4 md:grid-cols-2">
       {rows.map(row => <article key={[row.cityKey, row.bloodGroup, row.component, row.weekStart].join('/')}

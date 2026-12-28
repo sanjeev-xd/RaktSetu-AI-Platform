@@ -31,6 +31,7 @@ class Priority4LiveAiIntelligenceIT {
         var rest = RestClient.builder().baseUrl(uri.toString()).requestFactory(transport).build();
         var client = new AiIntelligenceClient(rest, properties, new AiSyntheticSafetyGuard());
 
+        client.verifyFixture();
         assertThat(client.capabilities().modelActivated()).isFalse();
         assertThat(client.shortage().assessments()).isNotEmpty();
         assertThat(client.inventory().assessments()).anyMatch(row -> !row.fefoReviewQueue().isEmpty());

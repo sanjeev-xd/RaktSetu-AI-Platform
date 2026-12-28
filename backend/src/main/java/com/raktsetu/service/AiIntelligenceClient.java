@@ -58,6 +58,10 @@ public class AiIntelligenceClient {
         this.guard = guard;
     }
 
+    public void verifyFixture() {
+        fetch("/readyz", true);
+    }
+
     public Capabilities capabilities() {
         ObjectNode payload = fetch("/capabilities", true);
         Capabilities result = convert(payload, Capabilities.class);
@@ -130,19 +134,27 @@ public class AiIntelligenceClient {
         }
     }
 
-    private ObjectNode fetch(String path, boolean capabilities) {
+    private ObjectNode fetch(String path, boolean readOnly) {
         String token = properties.getToken();
         if (token == null || token.isBlank()) {
             throw error(HttpStatus.SERVICE_UNAVAILABLE, "AI_SERVICE_MISCONFIGURED");
         }
         try {
-            RestClient.RequestHeadersSpec<?> request = capabilities
+            RestClient.RequestHeadersSpec<?> request = readOnly
                     ? client.get().uri(PREFIX + path)
                     : client.post().uri(PREFIX + path).contentType(MediaType.APPLICATION_JSON)
                             .body(DemoRequest.synthetic());
             JsonNode response = request.header("X-Service-Token", token)
                     .accept(MediaType.APPLICATION_JSON).retrieve().body(JsonNode.class);
-            if (capabilities) {
+            if ("/readyz".equals(path)) {
+                ObjectNode expected = mapper.createObjectNode()
+                        .put("fixture_ready", true).put("fixture", "synthetic-v1")
+                        .put("is_synthetic", true).put("model_activated", false)
+                        .put("production_ready", false);
+                require(expected.equals(response));
+                return expected;
+            }
+            if (readOnly) {
                 guard.validateCapabilities(response);
             } else {
                 guard.validate(response);
@@ -154,6 +166,9 @@ public class AiIntelligenceClient {
             int status = exception.getStatusCode().value();
             if (status == 401 || status == 403) {
                 throw error(HttpStatus.BAD_GATEWAY, "AI_SERVICE_AUTH_FAILED");
+            }
+            if (status == 404) {
+                throw error(HttpStatus.BAD_GATEWAY, "AI_SERVICE_ROUTE_MISSING");
             }
             if (status >= 500) {
                 throw error(HttpStatus.SERVICE_UNAVAILABLE, "AI_SERVICE_UNAVAILABLE");

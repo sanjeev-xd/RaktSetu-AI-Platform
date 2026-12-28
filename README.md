@@ -91,7 +91,7 @@ The demo uses the existing synthetic baseline on `127.0.0.1:5435`. Enter credent
 
 The local handover records acceptance of the five development priorities within the isolated college-prototype scope. See [testing](testing/README.md) for the accepted scenarios and component test commands. See [architecture and API](docs/architecture.md) for roles, data relationships and safeguards.
 
-The prototype uses role and ownership checks, password hashing, restricted database access and token-protected internal AI routes. Synthetic AI assessments are confined to demonstration workflows. Persistent Mode starts with empty operational tables. Real-world clinical validation, deployment hardening and operational monitoring remain future work. See [AI methodology](docs/ai-methodology.md).
+The prototype uses role and ownership checks, password hashing, restricted database access and token-protected internal AI routes. The admin Experimental Intelligence panel in Persistent, Fresh and Demonstration modes evaluates only the embedded synthetic-v1 fixture. It never uses operational records. Persistent Mode starts with empty operational tables and keeps Python API documentation disabled. Trained inference remains unavailable. Real-world clinical validation, deployment hardening and operational monitoring remain future work. See [AI methodology](docs/ai-methodology.md).
 
 ## Developer
 

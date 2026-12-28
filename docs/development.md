@@ -14,7 +14,15 @@ To exercise public assistance on a separately configured local stack, apply the 
 
 ## Persistent Mode
 
-From the repository root, run `.\scripts\Install-RaktSetuDependencies.ps1` once and `.\Start-RaktSetu.ps1 -Persistent -Check` to check prerequisites. Use .\Start-RaktSetu.ps1 -Persistent for normal local startup. Pass -AdminEmail on first launch to preselect the administrator email. The phone and password are entered at prompts, with password confirmation. Startup applies schema migrations before starting the application. Only the administrator you create is present initially. Synthetic fixtures and model activation are disabled.
+From the repository root, run `.\scripts\Install-RaktSetuDependencies.ps1` once and `.\Start-RaktSetu.ps1 -Persistent -Check` to check prerequisites. Use .\Start-RaktSetu.ps1 -Persistent for normal local startup. Pass -AdminEmail on first launch to preselect the administrator email. The phone and password are entered at prompts, with password confirmation. Startup applies schema migrations before starting the application. Only the administrator you create is present initially. Operational tables receive no synthetic seed data. The admin Experimental Intelligence panel uses only the embedded synthetic-v1 fixture. Trained model activation remains disabled.
+
+### Experimental Intelligence (AI10)
+
+Persistent Mode serves the authenticated fixture routes through app.persistent with Swagger, ReDoc and OpenAPI disabled. Fresh and Demonstration keep app.phase_i and their loopback demo documentation. The base app.main entry point stays fixture-free. The shared app.fixture_api.create_app() factory defaults to no documentation. Do not use the demo entry point on a public service.
+
+The local launchers provide the same private service token to Java and Python. Persistent and Fresh check authenticated fixture readiness after process health. A readiness warning leaves the core app available. The React admin panel checks GET /api/admin/ai/intelligence/status before loading capabilities and a selected advisory assessment. Disabled, misconfigured, unavailable and unsafe states do not display results. Only temporary failures offer retry. A 404 from /api/v1/readyz indicates missing routes, while HTTP 401 without the service token is expected on a configured fixture service.
+
+For an isolated smoke test, start the relevant mode in a disposable environment. Sign in as a test admin and open each of the three views. Confirm synthetic warnings, disabled activation and no operational effects. Verify anonymous and non-admin denial. Keep the service token server-side. The donor-response prediction endpoint still reports MODEL_NOT_READY (AI03).
 
 PostgreSQL data is stored in `%LOCALAPPDATA%\RaktSetu\Persistent\postgres`. The same directory holds a Windows DPAPI file with protected database credentials and application keys, plus local supervisor markers. Ports are selected at first setup and reused, and all four services bind to 127.0.0.1. Build artifacts and diagnostic logs stay under the ignored backend/target directory. To use another private permanent directory outside the checkout and temporary folders, pass -DataDirectory with the same path to each command.
 

@@ -159,7 +159,8 @@ def start_stack(stack, workspace, target, runtime, token, *, extended=False, san
         p4.service(stack, [*python, "app.phase_i:app",
                            "--host", "127.0.0.1", "--port", port(ai)], p4.PYTHON, child,
                    ai + "/healthz", "FastAPI", None if sanitized else workspace / "priority5-python.log")
-        child.update(SPRING_PROFILES_ACTIVE="dev", SERVER_ADDRESS="127.0.0.1", SERVER_PORT=port(base),
+        child.update(RAKTSETU_EXPERIMENTALAI_ENABLED="true",
+                     SPRING_PROFILES_ACTIVE="dev", SERVER_ADDRESS="127.0.0.1", SERVER_PORT=port(base),
                      DB_URL=f"jdbc:postgresql://127.0.0.1:5435/{target}", DB_USERNAME="raktsetu",
                      DB_PASSWORD=runtime, APP_CORS_ALLOWED_ORIGINS=web,
                      JWT_SECRET_BASE64=base64.b64encode(secrets.token_bytes(48)).decode(),

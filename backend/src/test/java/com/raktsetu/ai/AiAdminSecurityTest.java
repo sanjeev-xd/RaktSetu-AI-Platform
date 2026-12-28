@@ -50,7 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {AiModelAdminController.class, AiModelMetricsAdminController.class,
         AiPredictionLogAdminController.class, AiTrainingRunAdminController.class,
-        AiForecastCoverageAssessmentAdminController.class, AiIntelligenceAdminController.class})
+        AiForecastCoverageAssessmentAdminController.class, AiIntelligenceAdminController.class, com.raktsetu.controller.AiIntelligenceStatusController.class})
 @AutoConfigureMockMvc
 @Import({SecurityConfig.class, JwtConfig.class, JwtService.class})
 @TestPropertySource(properties = {"app.jwt.secret=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", "app.jwt.ttl-seconds=3600"})
@@ -73,6 +73,18 @@ class AiAdminSecurityTest {
         when(sessions.version(account.getId())).thenReturn(1L);
         return jwtService.createAccessToken(new LoginResponse("SUCCESS", "ok", account.getId(), "Test",
                 account.getEmail(), role, false), 1);
+    }
+
+    @Test void fixtureStatusIsAdminOnly() throws Exception {
+        String path = "/api/admin/ai/intelligence/status";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("Authorization", "Bearer " + token(UserRole.DONOR)))
+                .andExpect(status().isForbidden());
+        org.mockito.Mockito.verifyNoInteractions(intelligence);
+        mvc.perform(get(path).header("Authorization", "Bearer " + token(UserRole.ADMIN)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("ready"));
+        verify(intelligence).verifyFixture();
+        verify(intelligence).capabilities();
     }
 
     @Test void experimentalIntelligenceRequiresAnAdmin() throws Exception {

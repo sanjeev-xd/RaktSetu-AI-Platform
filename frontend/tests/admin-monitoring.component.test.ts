@@ -712,7 +712,9 @@ test('Synthetic intelligence clears stale results on service failure and retries
     productionReady: false, clinicalReviewRequired: true };
   const requests: string[] = [];
   let available = true;
-  api.get = async () => ({ data: { ...envelope, data: { modelActivated: false } } });
+  api.get = async (path: string) => path === '/admin/ai/intelligence/status'
+    ? { data: { state: 'ready', retryable: false } }
+    : { data: { ...envelope, data: { modelActivated: false } } };
   api.post = async (path: string) => {
     requests.push(path);
     if (!available) throw { response: { status: 503 } };

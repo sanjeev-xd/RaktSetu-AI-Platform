@@ -4,6 +4,8 @@ import base64
 import contextlib
 import importlib.util
 import os
+import json
+import http.client
 from pathlib import Path
 import secrets
 import shutil
@@ -26,6 +28,26 @@ security_spec = importlib.util.spec_from_file_location("raktsetu_init_security",
                                                        Path(__file__).with_name("raktsetu_init_security.py"))
 init_security = importlib.util.module_from_spec(security_spec)
 security_spec.loader.exec_module(init_security)
+
+
+def check_fixture(origin, token):
+    """Check the loopback service without redirects or exposing its response."""
+    connection = http.client.HTTPConnection(origin.removeprefix("http://"), timeout=5)
+    try:
+        connection.request("GET", "/api/v1/readyz", headers={"X-Service-Token": token})
+        response = connection.getresponse()
+        if response.status == 200:
+            data = json.loads(response.read(4096))
+            if (isinstance(data, dict) and data.get("fixture") == "synthetic-v1"
+                    and data.get("fixture_ready") is True and data.get("is_synthetic") is True
+                    and data.get("model_activated") is False and data.get("production_ready") is False):
+                return True
+    except (OSError, ValueError, http.client.HTTPException):
+        pass
+    finally:
+        connection.close()
+    print("Warning: synthetic AI readiness failed. Check the admin panel.", flush=True)
+    return False
 
 
 def local_env():
@@ -154,6 +176,7 @@ CREATE DATABASE raktsetu_fresh;
                          "APP_ASSISTANCE_TRACKING_KEYS": "1:" + base64.b64encode(secrets.token_bytes(32)).decode("ascii")}
         command = ["java", "-jar", jar, "--spring.profiles.active=dev",
                    "--server.address=127.0.0.1", f"--server.port={api_port}",
+                   "--raktsetu.experimental-ai.enabled=true",
                    f"--raktsetu.ai.service.base-url={ai_url}", "--app.assistance.enabled=true",
                    "--app.assistance.tracking-days=30", "--app.assistance.tracking-version=1",
                    "--app.rewards.certificates=true", "--app.rewards.points=7",
@@ -194,6 +217,7 @@ VALUES (gen_random_uuid(),'Fresh Mode Admin','admin@fresh.example','+91000000000
                    "--host", "127.0.0.1", "--port", str(ai_port), "--no-access-log"], AI,
                    env | {"RAKTSETU_AI_SERVICE_TOKEN": token})
         wait_for(ai, lambda: http_ok(ai_url + "/healthz"), "Fresh AI service did not start. See ai.log.")
+        check_fixture(ai_url, token)
         api = start(stack, workspace, "api", command, BACKEND,
                     app_env | {"DB_USERNAME": "raktsetu_fresh_app", "DB_PASSWORD": app_password})
         wait_for(api, lambda: http_ok(base + "/api/health"), "Fresh API did not start. See api.log.")
