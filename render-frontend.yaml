@@ -1,0 +1,31 @@
+# Optional Phase 9 blueprint. The frontend contains no server credentials.
+services:
+  - type: web
+    name: raktsetu-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build:cloud
+    staticPublishPath: ./dist
+    autoDeployTrigger: "off"
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: VITE_USE_MOCKS
+        value: "false"
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=()"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -21,6 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/public/blood-assistance")
 public class PublicBloodAssistanceController {
+    @org.springframework.beans.factory.annotation.Value("${app.synthetic-demo:false}")
+    private boolean syntheticDemo;
     private static final int MAX_BODY = 4096;
     private final AssistanceRateLimiter submissions = new AssistanceRateLimiter(8);
     private final AssistanceRateLimiter tracking = new AssistanceRateLimiter(30);
@@ -49,7 +51,9 @@ public class PublicBloodAssistanceController {
     public ResponseEntity<PublicBloodAssistanceService.Submission> submit(HttpServletRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         submissions.acquire(request.getRemoteAddr());
-        var result = service.submit(body(request, Submit.class), key);
+        Submit submission = body(request, Submit.class);
+        if (syntheticDemo) com.raktsetu.security.DemoInputs.check("", submission);
+        var result = service.submit(submission, key);
         return ResponseEntity.status(result.replay() ? HttpStatus.OK : HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore()).body(result);
     }

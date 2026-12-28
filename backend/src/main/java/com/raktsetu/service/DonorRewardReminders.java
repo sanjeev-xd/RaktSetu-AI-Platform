@@ -20,6 +20,8 @@ import java.util.UUID;
 @EnableScheduling
 @ConditionalOnProperty(name = "app.rewards.reminders-enabled", havingValue = "true")
 public class DonorRewardReminders {
+    @org.springframework.beans.factory.annotation.Value("${app.synthetic-demo:false}")
+    private boolean syntheticDemo;
     private static final Logger LOGGER = LoggerFactory.getLogger(DonorRewardReminders.class);
     private final DonorRewardPolicy policy;
     private final JdbcTemplate jdbc;
@@ -43,12 +45,18 @@ public class DonorRewardReminders {
         this.sessions = sessions;
     }
 
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    public void catchUp() {
+        if (syntheticDemo) publishDue();
+    }
+
     @Scheduled(cron = "${app.rewards.reminder-cron:0 15 * * * *}", zone = "UTC")
     public void publishDue() {
         if (policy.reminderDays() < 0) return;
         LocalDate today = LocalDate.now();
         int interval = profiles.minimumDonationIntervalDays();
-        LocalDate lastFrom = today.minusDays(interval);
+        LocalDate earliest = syntheticDemo ? today.minusDays(7) : today;
+        LocalDate lastFrom = earliest.minusDays(interval);
         LocalDate lastThrough = today.plusDays(policy.reminderDays()).minusDays(interval);
         LocalDate utcToday = LocalDate.now(ZoneOffset.UTC);
         var start = utcToday.atStartOfDay().atOffset(ZoneOffset.UTC);
@@ -68,8 +76,8 @@ public class DonorRewardReminders {
                     LocalDate lastDonation = donor.getLastDonationDate();
                     if (lastDonation != null) {
                         LocalDate eligible = lastDonation.plusDays(interval);
-                        if (!eligible.isBefore(today) && !eligible.isAfter(today.plusDays(policy.reminderDays()))) {
-                            boolean due = eligible.equals(today);
+                        if (!eligible.isBefore(earliest) && !eligible.isAfter(today.plusDays(policy.reminderDays()))) {
+                            boolean due = !eligible.isAfter(today);
                             notifications.publish(donor.getUser(), due ? "Donation cooldown has ended" : "Donation cooldown ending soon",
                                     "Cooldown ends on " + eligible + ". Medical fitness requires a separate clinical assessment.",
                                     NotificationType.DONOR_ELIGIBILITY_REMINDER, null,

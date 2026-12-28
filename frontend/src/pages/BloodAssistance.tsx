@@ -1,12 +1,12 @@
 import axios from 'axios';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../services/api';
+import { api, publicApi } from '../services/api';
 import { apiErrorMessage } from '../services/apiErrors';
 
 const publicPath = '/public/blood-assistance';
 const hospitalPath = '/hospitals/me/blood-assistance';
-export const publicAssistanceClient = axios.create({baseURL: api.defaults.baseURL});
+export const publicAssistanceClient = publicApi;
 const groups = ['O_NEGATIVE','O_POSITIVE','A_NEGATIVE','A_POSITIVE','B_NEGATIVE','B_POSITIVE','AB_NEGATIVE','AB_POSITIVE'];
 const components = ['RBC','PLASMA','PLATELETS'];
 const urgencies = ['ROUTINE','URGENT','EMERGENCY'];
@@ -32,6 +32,8 @@ function publicError(error: unknown, tracking = false) {
   if (status === 403) return 'The selected hospital is unavailable for assistance.';
   if (status === 409) return 'This submission changed. Review the form and submit again.';
   if (status === 400 || status === 413) return 'Review the fields and try again.';
+  if (!tracking && axios.isAxiosError(error) && error.config?.method === 'post')
+    return 'Submission not confirmed. Keep this page open and retry without changing the form to reuse the same request key.';
   return 'Blood assistance is unavailable right now. Please try again later.';
 }
 

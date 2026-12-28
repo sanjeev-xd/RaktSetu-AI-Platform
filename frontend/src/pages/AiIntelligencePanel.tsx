@@ -86,7 +86,7 @@ export default function AiIntelligencePanel() {
           const status = failure?.response?.status;
           setError(status === 401 || status === 403 ? 'Administrator access is required.'
             : status === 404 ? configuration
-            : status === 503 || status === 504 || (!status && failure?.isAxiosError) ? unavailable
+            : status === 502 || status === 503 || status === 504 || (!status && failure?.isAxiosError) ? unavailable
             : unsafe);
         }
       } finally {

@@ -1,0 +1,29 @@
+# Keep launcher scripts, local credentials, generated JARs and tests out of the context.
+**
+!pom.xml
+# Explicit package paths keep nested sources visible to the classic Docker builder.
+!src/main/java/com/raktsetu/*.java
+!src/main/java/com/raktsetu/bootstrap/*.java
+!src/main/java/com/raktsetu/config/*.java
+!src/main/java/com/raktsetu/controller/*.java
+!src/main/java/com/raktsetu/dto/*.java
+!src/main/java/com/raktsetu/dto/admin/*.java
+!src/main/java/com/raktsetu/dto/ai/*.java
+!src/main/java/com/raktsetu/dto/auth/*.java
+!src/main/java/com/raktsetu/dto/bloodbank/*.java
+!src/main/java/com/raktsetu/dto/donor/*.java
+!src/main/java/com/raktsetu/dto/hospital/*.java
+!src/main/java/com/raktsetu/dto/request/*.java
+!src/main/java/com/raktsetu/dto/response/*.java
+!src/main/java/com/raktsetu/entity/*.java
+!src/main/java/com/raktsetu/enums/*.java
+!src/main/java/com/raktsetu/exception/*.java
+!src/main/java/com/raktsetu/mapper/*.java
+!src/main/java/com/raktsetu/repository/*.java
+!src/main/java/com/raktsetu/security/*.java
+!src/main/java/com/raktsetu/service/*.java
+!src/main/java/local/raktsetu/passwordreset/*.java
+!src/main/java/**/*.java
+!src/main/resources/application.properties
+!src/main/resources/application-prod.properties
+!container/start.sh

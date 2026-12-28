@@ -1,0 +1,12 @@
+# Only locked dependencies and Python source. Never include models or local data.
+**
+!pyproject.toml
+!uv.lock
+# Explicit package paths keep nested sources visible to the classic Docker builder.
+!app/*.py
+!app/api/*.py
+!app/api/routes/*.py
+!app/data/*.py
+!app/schemas/*.py
+!app/security/*.py
+!app/**/*.py
