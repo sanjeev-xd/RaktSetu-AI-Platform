@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: raktsetu-pilot-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: pilot-phase-21
+    autoDeployTrigger: "off"
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: RAKTSETU_DEPLOYMENT_MODE
+        value: pilot
+      - key: RAKTSETU_PILOT_RELEASE
+        value: invite-only-v1
+      - key: RAKTSETU_ACCESS_POLICY
+        value: invite-only
+      - key: RAKTSETU_AI_POLICY
+        value: synthetic-only
+      - key: RAKTSETU_MODEL_ACTIVATION
+        value: "false"
+      - key: RAKTSETU_OPERATIONAL_TRAINING
+        value: "false"
+      - key: APP_CORS_ALLOWED_ORIGINS
+        value: https://raktsetu-pilot-ui.onrender.com
+      - key: RAKTSETU_AI_SERVICE_BASEURL
+        value: https://raktsetu-pilot-ai.onrender.com
+      - key: RAKTSETU_AI_SERVICE_TOKEN
+        fromService:
+          type: web
+          name: raktsetu-pilot-ai
+          envVarKey: RAKTSETU_AI_SERVICE_TOKEN
+      - key: DB_USERNAME
+        value: raktsetu_pilot_app
+      - key: DB_URL
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET_BASE64
+        sync: false
+      - key: APP_ASSISTANCE_CONTACT_KEY
+        sync: false
+      - key: APP_ASSISTANCE_TRACKING_KEYS
+        sync: false
