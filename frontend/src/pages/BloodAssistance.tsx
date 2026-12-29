@@ -123,6 +123,9 @@ export function RequestBloodAssistance() {
         <button className="btn-s" disabled={busy}>Search</button>
       </form>
       <form className="card space-y-4" onSubmit={submit}>
+        {import.meta.env?.MODE === 'pilot' && <p className="text-sm text-navy/80">
+          Leave out patient details. For emergencies, contact local emergency services directly.
+        </p>}
         {directoryLoading && <p role="status">Loading hospitals…</p>}
         {directoryError && <p role="alert">{directoryError}</p>}
         {!directoryLoading && !directoryError && !hospitals.length && <p>No participating hospitals found.</p>}

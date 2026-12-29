@@ -33,9 +33,7 @@ export default defineConfig(({ mode, command }) => ({
       const pilot = mode === 'pilot' && pilotOpen;
       if ((!pilot && mode !== 'cloud') || command !== 'build') return html;
       html = html.replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src 'self' ${apiOrigin}; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com">`);
-      if (pilot) return html.replace('<body>', `<body><aside role="note" class="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">
-        <strong>Private pilot &middot; Invitation required.</strong> No emergency response.
-        Do not enter patient details. Experimental AI uses synthetic examples only.</aside>`);
+      if (pilot) return html;
       return html.replace('<body>', `<body><aside class="bg-amber-100 px-4 py-3 text-center text-sm text-amber-950">
         <strong>Synthetic demo only.</strong> No real people, medical details, passwords from other sites or emergency requests.
         <details><summary class="cursor-pointer">Sample inputs for this demo</summary>
