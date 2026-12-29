@@ -50,10 +50,10 @@ public class PilotInvitationService {
     }
 
     private static ResponseStatusException invalid() {
-        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invitation or account details unavailable");
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Account details unavailable");
     }
 
-    private static String email(String raw) {
+    public static String email(String raw) {
         String value = raw.strip().toLowerCase(Locale.ROOT);
         if (!value.matches("[^@\\s\\p{Cntrl}]+@[^@\\s\\p{Cntrl}]+[.][a-z]{2,}")
                 || value.endsWith(".invalid")) throw invalid();
@@ -115,15 +115,30 @@ public class PilotInvitationService {
               AND EXISTS (SELECT 1 FROM public.users u WHERE u.id=issued_by
                           AND u.role='ADMIN' AND u.enabled AND u.verified)
             """, digest, request.role().name()) != 1) throw invalid();
+        saveAccount(request,address,digest);
+    }
+
+    @Transactional
+    public void direct(RegistrationRequest request, String code, SignupCodes codes) {
+        String address=email(request.email());
+        if (request.role()==null || request.role()==UserRole.ADMIN || request.name().strip().length()<2
+                || !request.phone().matches("[+][1-9][0-9]{7,14}") || request.password().length()<12
+                || request.password().getBytes(StandardCharsets.UTF_8).length>72
+                || !codes.consume(address,code,Instant.now()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid account details or expired code");
+        saveAccount(request,address,null);
+    }
+
+    private void saveAccount(RegistrationRequest request,String address,String digest) {
         User account = new User(request.name().strip(), address, request.phone(),
                 passwords.encode(request.password()), request.role());
-        // Contact review is separate from the hospital/blood bank profile approval.
+        // Email verification is separate from the hospital/blood bank profile approval.
         account.markVerified();
         try {
             users.saveAndFlush(account);
             if (db.update("INSERT INTO pilot_meta.privacy_receipt(user_id, notice_version) VALUES (?,?)",
                     account.getId(), NOTICE) != 1) throw invalid();
-            if (db.update("UPDATE public.pilot_invitation SET accepted_by=? WHERE binding_digest=?",
+            if (digest != null && db.update("UPDATE public.pilot_invitation SET accepted_by=? WHERE binding_digest=?",
                     account.getId(), digest) != 1) throw invalid();
         } catch (DataIntegrityViolationException conflict) {
             throw invalid();

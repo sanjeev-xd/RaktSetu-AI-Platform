@@ -74,10 +74,19 @@ public class HospitalProfileService {
     }
 
     @Transactional
-    public VerificationResponse verify(UUID profileId) {
+    public VerificationResponse verify(UUID profileId) { return verify(profileId,null); }
+
+    @org.springframework.beans.factory.annotation.Value("${app.direct-signup:false}")
+    private boolean requireEvidence;
+
+    @org.springframework.transaction.annotation.Transactional
+    public VerificationResponse verify(UUID profileId,String evidence) {
         lockProfileAccount(profileId);
         HospitalProfile profile = profileRepository.findById(profileId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Hospital profile not found"));
+        if (requireEvidence && (evidence == null || evidence.isBlank()
+                || !evidence.strip().equals(profile.getRegistrationNumber())))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Confirm the official document number before approval");
         profile.verify();
         profileRepository.save(profile);
         return new VerificationResponse(profile.getId(), profile.isVerified(), profile.getVerifiedAt(), profile.getVerificationStatus(), profile.getRejectionReason());

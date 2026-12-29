@@ -14,9 +14,16 @@ services:
       - key: RAKTSETU_DEPLOYMENT_MODE
         value: pilot
       - key: RAKTSETU_PILOT_RELEASE
-        value: invite-only-v1
+        value: direct-email-v1
       - key: RAKTSETU_ACCESS_POLICY
-        value: invite-only
+        value: direct-email
+      - key: APP_DIRECT_SIGNUP
+        value: "true"
+      # Set privately on the backend before syncing this update.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: SIGNUP_SENDER_EMAIL
+        sync: false
       - key: RAKTSETU_AI_POLICY
         value: synthetic-only
       - key: RAKTSETU_MODEL_ACTIVATION

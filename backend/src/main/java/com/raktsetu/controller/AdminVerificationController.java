@@ -13,15 +13,16 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminVerificationController {
+    public record Evidence(String documentNumber) {}
     private final AdminPlatformService service;
     public AdminVerificationController(AdminPlatformService service) { this.service=service; }
     @PutMapping("/hospitals/{profileId}/verify")
-    public VerificationResponse verifyHospital(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID profileId) {
-        return service.decideVerification(email(jwt),"HOSPITAL",profileId,new VerificationDecisionRequest("APPROVE",null));
+    public VerificationResponse verifyHospital(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID profileId, @RequestBody(required=false) Evidence evidence) {
+        return service.decideVerification(email(jwt),"HOSPITAL",profileId,new VerificationDecisionRequest("APPROVE",evidence == null ? null : evidence.documentNumber()));
     }
     @PutMapping("/blood-banks/{profileId}/verify")
-    public VerificationResponse verifyBloodBank(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID profileId) {
-        return service.decideVerification(email(jwt),"BLOOD_BANK",profileId,new VerificationDecisionRequest("APPROVE",null));
+    public VerificationResponse verifyBloodBank(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID profileId, @RequestBody(required=false) Evidence evidence) {
+        return service.decideVerification(email(jwt),"BLOOD_BANK",profileId,new VerificationDecisionRequest("APPROVE",evidence == null ? null : evidence.documentNumber()));
     }
     @PutMapping("/hospitals/{profileId}/reject")
     public VerificationResponse rejectHospital(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID profileId,@Valid @RequestBody VerificationRejectionRequest body) {

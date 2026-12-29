@@ -38,7 +38,7 @@ public final class DeploymentGate {
         }
         require("pilot".equals(mode), "RAKTSETU_DEPLOYMENT_MODE");
         validatePilot(env);
-        require("invite-only-v1".equals(env.get("RAKTSETU_PILOT_RELEASE")), "pilot access locked");
+        require(("direct-email".equals(env.get("RAKTSETU_ACCESS_POLICY")) ? "direct-email-v1" : "invite-only-v1").equals(env.get("RAKTSETU_PILOT_RELEASE")), "pilot access locked");
     }
 
     static void checkStartup(org.springframework.core.env.ConfigurableEnvironment env, Map<String,String> settings) {
@@ -47,6 +47,12 @@ public final class DeploymentGate {
             return;
         }
         checkMode(settings);
+        boolean direct = "direct-email".equals(settings.get("RAKTSETU_ACCESS_POLICY"));
+        require(direct == env.getProperty("app.direct-signup",Boolean.class,false), "signup mode");
+        if (direct) {
+            require(!settings.getOrDefault("BREVO_API_KEY","").isBlank(),"BREVO_API_KEY");
+            require(settings.getOrDefault("SIGNUP_SENDER_EMAIL","").contains("@"),"SIGNUP_SENDER_EMAIL");
+        }
         require(Arrays.equals(env.getActiveProfiles(), new String[]{"prod","pilot"}), "pilot profiles");
         require("false".equals(env.getProperty("app.synthetic-demo")), "app.synthetic-demo");
         require("validate".equals(env.getProperty("spring.jpa.hibernate.ddl-auto")), "ddl-auto");
@@ -78,7 +84,7 @@ public final class DeploymentGate {
         String origin = env.getOrDefault("APP_CORS_ALLOWED_ORIGINS", "");
         require(origin.matches("https://[a-z0-9][a-z0-9-]*[.]onrender[.]com")
                 && !DEMO_ORIGINS.contains(origin), "APP_CORS_ALLOWED_ORIGINS");
-        require("invite-only".equals(env.get("RAKTSETU_ACCESS_POLICY")), "RAKTSETU_ACCESS_POLICY");
+        require("invite-only".equals(env.get("RAKTSETU_ACCESS_POLICY")) || "direct-email".equals(env.get("RAKTSETU_ACCESS_POLICY")), "RAKTSETU_ACCESS_POLICY");
         require("synthetic-only".equals(env.get("RAKTSETU_AI_POLICY")), "RAKTSETU_AI_POLICY");
         require("false".equals(env.get("RAKTSETU_MODEL_ACTIVATION")), "RAKTSETU_MODEL_ACTIVATION");
         require("false".equals(env.get("RAKTSETU_OPERATIONAL_TRAINING")), "RAKTSETU_OPERATIONAL_TRAINING");

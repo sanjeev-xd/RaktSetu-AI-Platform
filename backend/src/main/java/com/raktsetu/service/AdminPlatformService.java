@@ -133,8 +133,8 @@ public class AdminPlatformService {
         if(decision.equals("REJECT")&&(reason==null||reason.isBlank())) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"A rejection reason is required");
         VerificationResponse response;
         String entity;
-        if(type.equalsIgnoreCase("HOSPITAL")) { response=decision.equals("APPROVE")?hospitalService.verify(profileId):hospitalService.reject(profileId,reason); entity="HOSPITAL_PROFILE"; }
-        else if(type.equalsIgnoreCase("BLOOD_BANK")) { response=decision.equals("APPROVE")?bankService.verify(profileId):bankService.reject(profileId,reason); entity="BLOOD_BANK_PROFILE"; }
+        if(type.equalsIgnoreCase("HOSPITAL")) { response=decision.equals("APPROVE")?hospitalService.verify(profileId,reason):hospitalService.reject(profileId,reason); entity="HOSPITAL_PROFILE"; }
+        else if(type.equalsIgnoreCase("BLOOD_BANK")) { response=decision.equals("APPROVE")?bankService.verify(profileId,reason):bankService.reject(profileId,reason); entity="BLOOD_BANK_PROFILE"; }
         else if(type.equalsIgnoreCase("DONOR")) {
             Long expectedRevision = input.expectedRevision();
             if (expectedRevision == null || expectedRevision < 1) {
@@ -156,6 +156,7 @@ public class AdminPlatformService {
             response=new VerificationResponse(donor.getId(),donor.getVerificationStatus()==VerificationStatus.APPROVED,null,donor.getVerificationStatus(),donor.getRejectionReason());
             entity="DONOR_PROFILE";
         } else throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"type must be HOSPITAL, BLOOD_BANK or DONOR");
+        if (decision.equals("APPROVE")) reason=null;
         audit.record(adminEmail,"VERIFICATION_"+decision,entity,profileId.toString(),"SUCCESS",reason,null);
         return response;
     }

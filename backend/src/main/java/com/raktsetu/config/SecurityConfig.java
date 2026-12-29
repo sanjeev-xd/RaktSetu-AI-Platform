@@ -24,6 +24,7 @@ public class SecurityConfig {
         if (environment.matchesProfiles("pilot")) {
             http.authorizeHttpRequests(auth -> auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/auth/email-code").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/admin/ai/intelligence/shortage/assess",
                             "/api/admin/ai/intelligence/inventory/assess",
                             "/api/admin/ai/intelligence/donors/recommend").hasRole("ADMIN")

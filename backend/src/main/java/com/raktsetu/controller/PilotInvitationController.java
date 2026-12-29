@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Profile("pilot")
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="app.direct-signup",havingValue="false",matchIfMissing=true)
 public class PilotInvitationController {
     private final PilotInvitationService invitations;
     private final AssistanceRateLimiter attempts = new AssistanceRateLimiter(30);
