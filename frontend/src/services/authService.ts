@@ -41,13 +41,13 @@ export const authService = {
   },
 
   async register(body: { name: string; email: string; phone: string; password: string; role: AppRole },
-                 invitation?: { code: string; accepted: boolean; privacyAccepted: boolean; noticeVersion: string }) {
+                 verification?: { code: string; accepted: boolean; privacyAccepted: boolean; noticeVersion: string }) {
     if (USE_MOCKS) return delay({ ...body, role: body.role });
     const backendRole: Record<AppRole, BackendRole> = {
       donor: 'DONOR', hospital: 'HOSPITAL', bank: 'BLOOD_BANK', admin: 'ADMIN',
     };
     const account = { ...body, role: backendRole[body.role] };
-    return (await api.post('/auth/register', invitation ? { ...invitation, account } : account)).data;
+    return (await api.post('/auth/register', verification ? { ...verification, account } : account)).data;
   },
 
   logout() {

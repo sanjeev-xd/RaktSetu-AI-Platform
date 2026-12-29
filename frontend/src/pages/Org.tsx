@@ -63,9 +63,18 @@ const decide = async (record: AdminVerification, approve: boolean) => {
     setError('Enter a reason for rejecting this verification.');
     return;
   }
+  let evidence = '';
+  if (approve && record.type !== 'DONOR' && import.meta.env?.MODE === 'pilot') {
+    const document = record.type === 'HOSPITAL' ? 'hospital registration certificate' : 'current blood bank licence';
+    evidence = window.prompt('Verify the ' + document + ' against the issuing authority and confirm the applicant represents this organization. Enter the number from the official document to approve.')?.trim() ?? '';
+    if (!evidence || evidence !== record.registrationNumber) {
+      setError('Approval cancelled. The verified document number must match the profile.');
+      return;
+    }
+  }
   setDeciding(true);
   try {
-    await adminService.decideVerification(record.type, record.profileId, approve ? 'approve' : 'reject', reason, record.reviewRevision);
+    await adminService.decideVerification(record.type, record.profileId, approve ? 'approve' : 'reject', approve ? evidence : reason, record.reviewRevision);
     setNotice(approve ? 'Verification approved.' : 'Verification rejected.');
     setTarget(null);
     setReason('');

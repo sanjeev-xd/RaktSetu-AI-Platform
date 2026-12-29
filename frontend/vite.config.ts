@@ -12,7 +12,7 @@ export default defineConfig(({ mode, command }) => ({
       if (command !== 'build') throw new Error('Pilot is build-only.');
       const env = loadEnv(mode, config.root, ['VITE_', 'RAKTSETU_PILOT_RELEASE']);
       apiOrigin = new URL(validatePilotBuild(env, config.isProduction)).origin;
-      pilotOpen = env.RAKTSETU_PILOT_RELEASE === 'invite-only-v1';
+      pilotOpen = env.RAKTSETU_PILOT_RELEASE === 'direct-email-v1';
     },
     transformIndexHtml: {
       order: 'pre',

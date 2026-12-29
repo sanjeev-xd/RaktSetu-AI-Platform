@@ -37,7 +37,7 @@ services:
       - key: VITE_USE_MOCKS
         value: "false"
       - key: RAKTSETU_PILOT_RELEASE
-        value: invite-only-v1
+        value: direct-email-v1
       - key: VITE_API_BASE_URL
         value: https://raktsetu-pilot-api.onrender.com/api
     routes:

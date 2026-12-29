@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../App';
 import { authService } from '../services/authService';
 import { apiErrorMessage } from '../services/apiErrors';
-import { USE_MOCKS } from '../services/api';
+import { api, USE_MOCKS } from '../services/api';
 import { useStore, type Role } from '../store';
 
 const roleForForm: Record<string, Role> = { Donor: 'donor', Hospital: 'hospital', 'Blood Bank': 'bank' };
@@ -22,6 +22,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [loading, setLoading] = useState(false);
   const registering = mode === 'register';
   const pilot = import.meta.env?.MODE === 'pilot';
+  const [sentTo, setSentTo] = useState('');
   const [code, setCode] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
@@ -36,11 +37,11 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         setFormError('Review the pilot privacy notice before joining.');
         return;
       }
-      if (!/^[A-Za-z0-9_-]{43}$/.test(code.trim()) || !accepted) {
-        setFormError('Enter the invitation code and acknowledge the pilot restrictions.');
+      if (sentTo !== email.trim() || !/^[0-9]{8}$/.test(code.trim()) || !accepted) {
+        setFormError('Enter your email verification code and accept the terms.');
         return;
       }
-      if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) validation.phone = 'Use your invited number with country code, e.g. +15550100000.';
+      if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) validation.phone = 'Use your number with country code, e.g. +15550100000.';
       if (new TextEncoder().encode(password).length > 72) validation.password = 'Password exceeds 72 UTF-8 bytes.';
     }
     if (registering && name.trim().length < 2) validation.name = 'Enter a name (at least 2 characters).';
@@ -84,16 +85,15 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       {registering && <div role="radiogroup" aria-label="Account type" className="grid grid-cols-3 gap-2">{['Donor', 'Hospital', 'Blood Bank'].map((item) => <button type="button" role="radio" aria-checked={role === item} key={item} onClick={() => setRole(item)} className={`rounded-lg border p-2 text-sm ${role === item ? 'border-red bg-red-50 text-red' : 'border-navy/20'}`}>{item}</button>)}</div>}
       {registering && <>
         {pilot && <>
-          <label>Invitation code<input type="password" autoComplete="off" className="inp mt-1" value={code}
-            onChange={event => setCode(event.target.value)} /></label>
+          {role !== 'Donor' && <p className="text-sm">After signup, submit your {role === 'Hospital' ? 'hospital registration certificate number' : 'blood bank licence number'} in your profile. An administrator must verify the official document before approval.</p>}
           <label className="text-sm"><input type="checkbox" checked={accepted}
-            onChange={event => setAccepted(event.target.checked)} /> I understand this private pilot cannot handle emergencies. I will use my invited email, phone and role.</label>
+            onChange={event => setAccepted(event.target.checked)} /> I understand this service cannot handle emergencies. I am using my own contact details.</label>
           <details className="text-sm">
-            <summary>How the pilot uses your account data</summary>
+            <summary>How RaktSetu uses your account data</summary>
             <p>We store your name, email, phone, role, password hash and acceptance time to manage your account
               and restrict access. Authorized administrators can review accounts. The service runs on Render
-              and stores records in Neon PostgreSQL. Only join if you agree. Do not enter patient information.</p>
-            <p>Use Account settings to request deletion or contact the administrator who invited you.
+              and stores records in Neon PostgreSQL. Brevo processes your email address to send verification codes. Only join if you agree. Do not enter patient information.</p>
+            <p>Use Account settings to request deletion.
               Security and audit records may remain after account closure. Joining does not authorize
               sharing donor contact details or training AI on your records.</p>
           </details>
@@ -104,6 +104,22 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         <label className="text-sm">Phone<input className="inp mt-1" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} aria-invalid={!!errors.phone} />{errors.phone && <span role="alert" className="text-xs text-red">{errors.phone}</span>}</label>
       </>}
       <label className="text-sm">Email<input className="inp mt-1" type="email" value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={!!errors.email} />{errors.email && <span role="alert" className="text-xs text-red">{errors.email}</span>}</label>
+      {pilot && registering && <div className="space-y-2">
+        <button type="button" className="btn-s" disabled={loading || !privacyAccepted || !email.trim()}
+          onClick={async () => {
+            setLoading(true); setFormError(''); setCode('');
+            try {
+              await api.post('/auth/email-code', {email:email.trim(),privacyAccepted});
+              setSentTo(email.trim());
+            } catch (error) { setFormError(apiErrorMessage(error)); }
+            finally { setLoading(false); }
+          }}>{sentTo === email.trim() && sentTo ? 'Resend code' : 'Send email code'}</button>
+        {sentTo && sentTo === email.trim() && <label className="block text-sm">Email verification code
+          <input className="inp mt-1" inputMode="numeric" autoComplete="one-time-code" maxLength={8}
+            value={code} onChange={event => setCode(event.target.value)} />
+          <span role="status">Check your inbox. Your 8-digit code expires in 10 minutes. Wait a minute before resending.</span>
+        </label>}
+      </div>}
       <label className="text-sm">Password<input className="inp mt-1" type="password" autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} />{errors.password && <span role="alert" className="text-xs text-red">{errors.password}</span>}</label>
       {!registering && !USE_MOCKS && <Link className="text-sm text-red" to="/recover-account">Recover a deactivated account</Link>}
       {formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red">{formError}</p>}

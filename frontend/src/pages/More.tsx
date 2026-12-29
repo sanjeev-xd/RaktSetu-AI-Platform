@@ -37,9 +37,9 @@ donors:{t:'Donors',f:'verified',cols:oc,rows:org('Donor',['Pune','Mumbai'])},hos
 users:{t:'Users',f:'role',cols:[['name','Name'],['role','Role'],['status','Status']],rows:Array.from({length:18},(_,i)=>({name:'User '+(i+1),role:['Donor','Hospital','Blood bank'][i%3],status:i%5?'Active':'Suspended'}))},
 donations:{t:'Donations',f:'place',cols:[['id','Donation'],['place','Location'],['units','Units'],['date','Date']],rows:Array.from({length:14},(_,i)=>({id:'DON-'+(500+i),place:['City Care','LifeCare Bank'][i%2],units:1+i%3,date:`Oct ${i+1}, 2026`}))},
  audit:{t:'Audit logs',f:'action',cols:[['time','Time'],['actor','Actor'],['action','Action']],rows:Array.from({length:16},(_,i)=>({time:`Oct 21, 09:${10+i}`,actor:['admin','system','hospital:CC'][i%3],action:['Verified hospital','Ranked donors','Created request','Exported report'][i%4]}))}};
-import { PilotInvitations } from './PilotInvitations';
+
 export const AdminData=({kind}:{kind:string})=>USE_MOCKS?<MockAdminData kind={kind}/>:<>
-  {kind === 'users' && import.meta.env?.MODE === 'pilot' && <PilotInvitations />}
+
   <RealAdminData kind={kind}/>
 </>;
 function MockAdminData({kind}:{kind:string}){const c=cfg[kind];return <div className="max-w-4xl"><h1 className="mb-4 text-3xl font-semibold">{c.t}</h1><div className="card"><DataTable rows={c.rows} filterKey={c.f} cols={c.cols.map(([key,label])=>({key,label}))}/></div></div>}
