@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: raktsetu-pilot-ai
+    runtime: docker
+    branch: pilot-phase-21
+    region: singapore
+    plan: free
+    autoDeployTrigger: "off"
+    rootDir: ai-service
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: RAKTSETU_AI_SERVICE_TOKEN
+        generateValue: true
+      - key: RAKTSETU_DEPLOYMENT_MODE
+        value: pilot
+      - key: RAKTSETU_AI_POLICY
+        value: synthetic-only
+      - key: RAKTSETU_MODEL_ACTIVATION
+        value: "false"
+      - key: RAKTSETU_OPERATIONAL_TRAINING
+        value: "false"
+      - key: RAKTSETU_AI_DEMO_DOCS
+        value: "false"
+      - key: RAKTSETU_AI_SYNTHETIC_ROUTES
+        value: "true"
+  - type: web
+    name: raktsetu-pilot-ui
+    runtime: static
+    branch: pilot-phase-21
+    autoDeployTrigger: "off"
+    rootDir: frontend
+    buildCommand: test -z "$RAKTSETU_PILOT_RELEASE" && npm ci && npm run build:pilot
+    staticPublishPath: ./dist-pilot
+    envVars:
+      - key: VITE_USE_MOCKS
+        value: "false"
+      # Closed build only. Replace with the verified API before opening.
+      - key: VITE_API_BASE_URL
+        value: https://raktsetu-pilot-api.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
