@@ -11,6 +11,8 @@ services:
     dockerContext: .
     healthCheckPath: /healthz
     envVars:
+      - key: RAKTSETU_AI_BUILD
+        value: phase23-framework-update
       - key: RAKTSETU_AI_SERVICE_TOKEN
         generateValue: true
       - key: RAKTSETU_DEPLOYMENT_MODE
@@ -34,6 +36,8 @@ services:
     buildCommand: npm ci && npm run build:pilot && test -s dist-pilot/index.html
     staticPublishPath: ./dist-pilot
     envVars:
+      - key: RAKTSETU_UI_BUILD
+        value: phase23-profile-privacy
       - key: VITE_USE_MOCKS
         value: "false"
       - key: RAKTSETU_PILOT_RELEASE

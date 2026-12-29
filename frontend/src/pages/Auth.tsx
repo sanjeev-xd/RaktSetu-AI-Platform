@@ -97,6 +97,16 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
               Security and audit records may remain after account closure. Joining does not authorize
               sharing donor contact details or training AI on your records.</p>
           </details>
+          <details className="text-sm">
+            <summary>Profile information and account recovery</summary>
+            <p className="mt-2">Donor profiles include blood group, date of birth, city, availability and any address you provide.
+              RaktSetu uses these details to review profiles and match requests. Hospitals can see your contact details after you accept their request.</p>
+            <p className="mt-2">Hospitals and blood banks provide registration or licence details for administrator review.
+              Their address and coordinates help match nearby requests.</p>
+            <p className="mt-2">You can request account deletion in Settings. Donors have 30 days to recover an account after requesting deletion.
+              For organizations, the 30 days start after an administrator approves the request.
+              After that, recovery closes and records remain on hold. Deletion is not automatic.</p>
+          </details>
           <label className="text-sm"><input type="checkbox" checked={privacyAccepted}
             onChange={event => setPrivacyAccepted(event.target.checked)} /> I agree to the account data use described above.</label>
         </>}
