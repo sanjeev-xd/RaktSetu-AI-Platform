@@ -156,7 +156,18 @@ public class AdminPlatformService {
             response=new VerificationResponse(donor.getId(),donor.getVerificationStatus()==VerificationStatus.APPROVED,null,donor.getVerificationStatus(),donor.getRejectionReason());
             entity="DONOR_PROFILE";
         } else throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"type must be HOSPITAL, BLOOD_BANK or DONOR");
-        if (decision.equals("APPROVE")) reason=null;
+        if (decision.equals("APPROVE")) {
+            reason=null;
+            if (!entity.equals("DONOR_PROFILE")) {
+                var recipient = entity.equals("HOSPITAL_PROFILE")
+                        ? hospitals.findById(profileId).orElseThrow().getUser()
+                        : banks.findById(profileId).orElseThrow().getUser();
+                notificationService.publish(recipient, "Organization profile approved",
+                        "Your organization profile has been approved. Open Profile to see the updated status.",
+                        NotificationType.ACCOUNT_LIFECYCLE_EVENT, null,
+                        "organization-approved:" + profileId + ":" + response.verifiedAt());
+            }
+        }
         audit.record(adminEmail,"VERIFICATION_"+decision,entity,profileId.toString(),"SUCCESS",reason,null);
         return response;
     }

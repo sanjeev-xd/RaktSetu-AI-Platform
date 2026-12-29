@@ -11,6 +11,8 @@ services:
     dockerContext: .
     healthCheckPath: /api/health
     envVars:
+      - key: RAKTSETU_API_BUILD
+        value: phase22-organization-alerts-v1
       - key: RAKTSETU_DEPLOYMENT_MODE
         value: pilot
       - key: RAKTSETU_PILOT_RELEASE
