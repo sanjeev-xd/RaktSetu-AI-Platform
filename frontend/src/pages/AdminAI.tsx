@@ -74,6 +74,8 @@ function SectionError({ error, retry }: { error: string; retry: () => void }) {
   return error ? <ErrorState body={error} retry={retry}/> : null;
 }
 
+const pilot = import.meta.env?.MODE === 'pilot';
+
 export default function AdminAI() {
   const [section, setSection] = useState<Section>('models');
   const [notice, setNotice] = useState('');
@@ -240,9 +242,13 @@ export default function AdminAI() {
   };
 
   return <div className="max-w-6xl">
+    {pilot && <p role="note" className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+      Pilot AI registry is read-only. Experimental assessments use fixed synthetic examples only.
+      Trained inference, model activation and training on participant records are disabled.
+    </p>}
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-3xl font-semibold">AI administration</h1><p className="mt-1 text-sm text-navy/60">Manage registered models and review saved evaluation and run records.</p></div>
-      {section === 'models' && <button className="btn-p" onClick={openNewModel}>Register model</button>}
+      {!pilot && section === 'models' && <button className="btn-p" onClick={openNewModel}>Register model</button>}
     </div>
     {notice && <p role="status" className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
     <div className="mb-5 flex gap-2 overflow-x-auto border-b border-navy/10 pb-2" role="tablist" aria-label="AI administration sections">
@@ -271,10 +277,10 @@ export default function AdminAI() {
             <td className="p-2"><StatusBadge s={humanize(model.modelStatus)}/></td>
             <td className="p-2"><div className="flex flex-wrap gap-2">
               <button className="btn-s py-1" onClick={() => { setSelectedModel(model); void viewModelDetails(model); }}>Details</button>
-              <button className="btn-s py-1" onClick={() => openEditModel(model)}>Edit</button>
+              {!pilot && <><button className="btn-s py-1" onClick={() => openEditModel(model)}>Edit</button>
               {model.modelStatus === 'ACTIVE'
                 ? <button className="btn-s py-1" onClick={() => setStatusTarget({ model, activate: false })}>Deactivate</button>
-                : <button className="btn-s py-1" disabled={model.modelStatus === 'FAILED'} onClick={() => setStatusTarget({ model, activate: true })}>Activate</button>}
+                : <button className="btn-s py-1" disabled={model.modelStatus === 'FAILED'} onClick={() => setStatusTarget({ model, activate: true })}>Activate</button>}</>}
             </div></td>
           </tr>)}</tbody>
         </table></div>}
@@ -372,7 +378,7 @@ function MetricsSection({ selectedModel, onGoModels, onNotice }: { selectedModel
 
   if (!selectedModel) return <EmptyState title="Select a model first" body="Choose a model in AI Models to review or add its evaluation metrics."/>;
   return <section aria-label="Model metrics">
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold">Metrics · {selectedModel.modelName}</h2><p className="text-sm text-navy/60">Version {selectedModel.modelVersion}</p></div><div className="flex gap-2"><button className="btn-s" onClick={onGoModels}>Change model</button><button className="btn-p" onClick={() => { setFormError(''); setForm(emptyMetricForm()); setFormOpen(true); }}>Add evaluation</button></div></div>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold">Metrics · {selectedModel.modelName}</h2><p className="text-sm text-navy/60">Version {selectedModel.modelVersion}</p></div><div className="flex gap-2"><button className="btn-s" onClick={onGoModels}>Change model</button><button disabled={pilot} className="btn-p" onClick={() => { setFormError(''); setForm(emptyMetricForm()); setFormOpen(true); }}>Add evaluation</button></div></div>
     <SectionError error={error} retry={() => void load()}/>
     {loading ? <LoadingSkeleton n={1}/> : !rows.length ? <EmptyState title="No evaluation metrics" body="No saved metrics exist for this model version yet."/> :
       <div className="card overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-navy/10">{['Evaluated', 'Version', 'Dataset', 'Accuracy', 'Precision', 'Recall', 'F1', 'MAE', 'RMSE'].map(label => <th className="p-2" key={label}>{label}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.id} className="border-b border-navy/5"><td className="p-2">{showDate(row.evaluationTimestamp)}</td><td className="p-2">{row.modelVersion}</td><td className="p-2">{row.evaluationDatasetSize}</td><td className="p-2">{showValue(row.accuracy)}</td><td className="p-2">{showValue(row.precisionScore)}</td><td className="p-2">{showValue(row.recall)}</td><td className="p-2">{showValue(row.f1Score)}</td><td className="p-2">{showValue(row.meanAbsoluteError)}</td><td className="p-2">{showValue(row.rootMeanSquaredError)}</td></tr>)}</tbody></table></div>}
@@ -529,13 +535,13 @@ function TrainingSection({ selectedModel, onGoModels, onNotice }: { selectedMode
 
   return <section aria-label="Training runs">
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-semibold">Training-run records</h2><p className="text-sm text-navy/60">These endpoints record metadata and statuses; they do not start model training.</p></div>
-      {selectedModel ? <button className="btn-p" disabled={saving} onClick={() => void createMetadataRecord()}>{saving ? 'Creating…' : 'Create run record'}</button> : <button className="btn-s" onClick={onGoModels}>Select a model</button>}</div>
+      {selectedModel ? <button className="btn-p" disabled={pilot || saving} onClick={() => void createMetadataRecord()}>{saving ? 'Creating…' : 'Create run record'}</button> : <button className="btn-s" onClick={onGoModels}>Select a model</button>}</div>
     {selectedModel && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Selected: {selectedModel.modelName} · version {selectedModel.modelVersion}. Creating a record creates a <code>TRAINING</code> metadata entry only; it runs no Python or training process.</p>}
     <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"><select className="inp" aria-label="Filter training runs by status" value={status} onChange={event => { setPage(0); setStatus(event.target.value as AiTrainingStatus | ''); }}><option value="">All run statuses</option>{TRAINING_STATUSES.map(value => <option value={value} key={value}>{humanize(value)}</option>)}</select><input className="inp" aria-label="Filter training runs by model ID" placeholder="Model UUID (optional)" value={modelIdInput} onChange={event => setModelIdInput(event.target.value)}/><button className="btn-s" onClick={() => { setPage(0); setModelId(modelIdInput.trim()); }}>Apply filters</button></div>
     <SectionError error={error} retry={() => void load()}/>
     {loading ? <LoadingSkeleton n={2}/> : !rows.length ? <EmptyState title="No training-run records" body="No saved run records match these filters."/> :
       <div className="space-y-3">{rows.map(run => <article className="card" key={run.id}>
-        <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{run.modelVersion}</h3><StatusBadge s={humanize(run.trainingStatus)}/></div><p className="mt-1 text-xs text-navy/55">Run {run.id} · Model {run.modelId}</p></div><div className="flex gap-2"><button className="btn-s" onClick={() => void showRun(run)}>Details</button>{run.trainingStatus === 'TRAINING' && <button className="btn-s" onClick={() => openStatusUpdate(run)}>Update status</button>}</div></div>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><h3 className="font-medium">{run.modelVersion}</h3><StatusBadge s={humanize(run.trainingStatus)}/></div><p className="mt-1 text-xs text-navy/55">Run {run.id} · Model {run.modelId}</p></div><div className="flex gap-2"><button className="btn-s" onClick={() => void showRun(run)}>Details</button>{!pilot && run.trainingStatus === 'TRAINING' && <button className="btn-s" onClick={() => openStatusUpdate(run)}>Update status</button>}</div></div>
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3"><Detail label="Dataset size" value={String(run.datasetSize)}/><Detail label="Started" value={showDate(run.trainingStartTime)}/><Detail label="Completed" value={showDate(run.trainingCompletionTime)}/></dl>
         {run.evaluationSummary && <p className="mt-3 text-sm">Evaluation summary: {Object.entries(run.evaluationSummary).map(([key, value]) => `${humanize(key)} ${value}`).join(' · ')}</p>}
       </article>)}</div>}

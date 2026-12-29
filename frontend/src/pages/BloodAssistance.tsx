@@ -6,7 +6,7 @@ import { apiErrorMessage } from '../services/apiErrors';
 
 const publicPath = '/public/blood-assistance';
 const hospitalPath = '/hospitals/me/blood-assistance';
-export const publicAssistanceClient = publicApi;
+export const publicAssistanceClient = import.meta.env?.MODE === 'pilot' ? api : publicApi;
 const groups = ['O_NEGATIVE','O_POSITIVE','A_NEGATIVE','A_POSITIVE','B_NEGATIVE','B_POSITIVE','AB_NEGATIVE','AB_POSITIVE'];
 const components = ['RBC','PLASMA','PLATELETS'];
 const urgencies = ['ROUTINE','URGENT','EMERGENCY'];

@@ -26,4 +26,5 @@
 !src/main/java/**/*.java
 !src/main/resources/application.properties
 !src/main/resources/application-prod.properties
+!src/main/resources/application-pilot.properties
 !container/start.sh

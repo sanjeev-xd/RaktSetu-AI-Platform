@@ -17,7 +17,12 @@ public class JwtService {
     private static final String ISSUER = "raktsetu-ai-backend";
 
     private final JwtEncoder jwtEncoder;
-    private final long ttlSeconds;
+    private long ttlSeconds;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void limitPilotSession(org.springframework.core.env.Environment environment) {
+        if (environment.matchesProfiles("pilot")) ttlSeconds = Math.min(ttlSeconds, 900);
+    }
 
     public JwtService(JwtEncoder jwtEncoder, @Value("${app.jwt.ttl-seconds}") long ttlSeconds) {
         if (ttlSeconds <= 0) {

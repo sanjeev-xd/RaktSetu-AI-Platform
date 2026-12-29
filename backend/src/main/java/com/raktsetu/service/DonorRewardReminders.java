@@ -22,6 +22,8 @@ import java.util.UUID;
 public class DonorRewardReminders {
     @org.springframework.beans.factory.annotation.Value("${app.synthetic-demo:false}")
     private boolean syntheticDemo;
+    @org.springframework.beans.factory.annotation.Value("#{environment.matchesProfiles('pilot')}")
+    private boolean pilot;
     private static final Logger LOGGER = LoggerFactory.getLogger(DonorRewardReminders.class);
     private final DonorRewardPolicy policy;
     private final JdbcTemplate jdbc;
@@ -47,7 +49,7 @@ public class DonorRewardReminders {
 
     @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
     public void catchUp() {
-        if (syntheticDemo) publishDue();
+        if (syntheticDemo || pilot) publishDue();
     }
 
     @Scheduled(cron = "${app.rewards.reminder-cron:0 15 * * * *}", zone = "UTC")
@@ -55,7 +57,7 @@ public class DonorRewardReminders {
         if (policy.reminderDays() < 0) return;
         LocalDate today = LocalDate.now();
         int interval = profiles.minimumDonationIntervalDays();
-        LocalDate earliest = syntheticDemo ? today.minusDays(7) : today;
+        LocalDate earliest = syntheticDemo || pilot ? today.minusDays(7) : today;
         LocalDate lastFrom = earliest.minusDays(interval);
         LocalDate lastThrough = today.plusDays(policy.reminderDays()).minusDays(interval);
         LocalDate utcToday = LocalDate.now(ZoneOffset.UTC);

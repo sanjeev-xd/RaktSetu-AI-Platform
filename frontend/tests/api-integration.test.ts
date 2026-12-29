@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import axios, { AxiosHeaders, AxiosError } from 'axios';
 import { attachAuthInterceptors } from '../src/services/authInterceptors.ts';
 import { fromBackendHistoryItem, fromBackendRequest, toBackendRequest } from '../src/services/requestMapping.ts';
-import { clearAuthSession, getAccessToken, getStoredRole, saveAuthSession } from '../src/services/authSession.ts';
+import { clearAuthSession, getAccessToken, getStoredRole, saveAuthSession, memorySession } from '../src/services/authSession.ts';
+
+test('pilot session is confined to one page lifetime and clears on logout', () => {
+  const active = memorySession();
+  active.setItem('token', 'fixture');
+  assert.equal(active.getItem('token'), 'fixture');
+  assert.equal(memorySession().getItem('token'), null);
+  active.removeItem('token');
+  assert.equal(active.getItem('token'), null);
+});
 import { apiErrorMessage } from '../src/services/apiErrors.ts';
 import { mapMatch, mapInventory, toAvailabilityParams, toInventoryPayload } from '../src/services/inventoryMapping.ts';
 import { donorGroupLabel, donorRequestLabel } from '../src/services/donorMapping.ts';

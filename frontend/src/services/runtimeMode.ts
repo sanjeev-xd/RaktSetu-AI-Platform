@@ -1,3 +1,13 @@
+export function validatePilotBuild(env: Record<string, string>, production: boolean): string {
+  const api = validateCloudBuild(env, production);
+  if (!/^https:\/\/[a-z0-9][a-z0-9-]*\.onrender\.com\/api$/.test(api)
+      || ['raktsetu-ai-platform', 'raktsetu-frontend-vnwf', 'raktsetu-ai-2aoy']
+        .some(host => api === `https://${host}.onrender.com/api`)) {
+    throw new Error('Pilot requires its own Render backend.');
+  }
+  return api;
+}
+
 export function isMockMode(productionBuild: boolean, configuredValue: string | undefined): boolean {
   return !productionBuild && configuredValue !== 'false';
 }

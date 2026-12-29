@@ -178,6 +178,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jar',type=Path,help='Trusted local Spring Boot JAR for optional Hibernate validation')
     args=parser.parse_args()
+    isolated_cluster(lambda root,port: exercise(root,port,args.jar.resolve(strict=True) if args.jar else None))
+
+
+def isolated_cluster(run):
     security=runpy.run_path(str(ROOT/'backend/scripts/raktsetu_init_security.py'))
     with tempfile.TemporaryDirectory(prefix='rs3-') as location:
         root=Path(location)
@@ -203,7 +207,7 @@ def main():
                     time.sleep(.25)
                 else:
                     raise RuntimeError('temporary server timeout')
-                exercise(root,port,args.jar.resolve(strict=True) if args.jar else None)
+                run(root,port)
             finally:
                 if server.poll() is None:
                     require((data/'postmaster.pid').read_text().splitlines()[0]==str(server.pid),'PID mismatch')

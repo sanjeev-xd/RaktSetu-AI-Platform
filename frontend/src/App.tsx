@@ -42,4 +42,21 @@ return <div className="min-h-screen md:flex">
 <p className="mt-10 max-w-2xl text-xs text-navy/60">RaktSetu AI provides operational donor-matching assistance and does not replace medical judgment, blood-bank verification, or clinical compatibility testing.</p></main>
 <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-20 flex justify-between overflow-x-auto border-t border-navy/10 bg-white px-1 py-2 md:hidden">{items.filter(n=>mob[role].includes(n[0])).map(([to,l,I])=><NavLink key={to} to={to} end aria-label={l} className={({isActive})=>`min-w-[44px] shrink-0 p-2 ${isActive?'text-red':'text-navy/60'}`}><span className="flex flex-col items-center text-[10px]"><I size={20}/>{l.split(' ')[0]}</span></NavLink>)}</nav>
 <Toast text={toast}/></div>}
-export default function App(){return <Routes><Route path="/" element={<Landing/>}/><Route path="/find-blood" element={<FindBlood/>}/><Route path="/blood-assistance" element={<RequestBloodAssistance/>}/><Route path="/blood-assistance/track" element={<TrackBloodAssistance/>}/><Route path="/login" element={<Auth mode="login"/>}/><Route path="/register" element={<Auth mode="register"/>}/><Route path="/recover-account" element={<AccountRecovery/>}/><Route path="/app/*" element={<Shell/>}/></Routes>}
+function ParticipantPage({children}: {children: React.ReactNode}) {
+  const location = useLocation();
+  if (import.meta.env?.MODE === 'pilot' && !getAccessToken()) {
+    return <Navigate to="/login" replace state={{participantPath: location.pathname}} />;
+  }
+  return <>{children}</>;
+}
+
+export default function App(){return <Routes>
+  <Route path="/" element={<Landing/>}/>
+  <Route path="/find-blood" element={<ParticipantPage><FindBlood/></ParticipantPage>}/>
+  <Route path="/blood-assistance" element={<ParticipantPage><RequestBloodAssistance/></ParticipantPage>}/>
+  <Route path="/blood-assistance/track" element={<ParticipantPage><TrackBloodAssistance/></ParticipantPage>}/>
+  <Route path="/login" element={<Auth mode="login"/>}/>
+  <Route path="/register" element={<Auth mode="register"/>}/>
+  <Route path="/recover-account" element={<AccountRecovery/>}/>
+  <Route path="/app/*" element={<Shell/>}/>
+</Routes>}

@@ -2,12 +2,27 @@
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from app.main import create_app as legacy_app
+from fastapi import Depends, Response
 from app.api.routes.phase_i import router
 
-def create_app(*, demo_docs: bool = False):
-    app = legacy_app()
-    app.include_router(router)
+def pilot_marker(response: Response):
+    response.headers["X-RaktSetu-AI-Mode"] = "pilot-synthetic-v1"
+
+
+def create_app(*, demo_docs: bool = False, pilot: bool = False):
+    if pilot:
+        if demo_docs:
+            raise ValueError("Pilot documentation is disabled")
+        from app.api.routes.health import router as health
+        from app.errors import install_error_handlers
+        app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        install_error_handlers(app)
+        app.include_router(health)
+        app.include_router(router, dependencies=[Depends(pilot_marker)])
+    else:
+        from app.main import create_app as legacy_app
+        app = legacy_app()
+        app.include_router(router)
     if demo_docs:
         # Docs enabled only on the explicitly selected demo entrypoint.
         from fastapi.openapi.docs import get_swagger_ui_html

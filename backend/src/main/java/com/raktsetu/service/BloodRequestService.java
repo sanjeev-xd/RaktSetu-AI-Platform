@@ -28,6 +28,8 @@ import java.util.UUID;
 
 @Service
 public class BloodRequestService {
+    @org.springframework.beans.factory.annotation.Value("#{environment.matchesProfiles('pilot')}")
+    private boolean pilot;
     private final BloodRequestRepository requestRepository;
     private final AiBloodRequestDemandSnapshotRepository demandSnapshotRepository;
     private final HospitalProfileService hospitalProfileService;
@@ -103,7 +105,9 @@ public class BloodRequestService {
     private BloodRequestResponse persist(FanOut fanOut, Approval approval) {
         try {
             var saved = requestRepository.saveAndFlush(fanOut.request());
-            demandSnapshotRepository.insert(new AiBloodRequestDemandSnapshot(saved, normalizeCityKey(saved.getCity())));
+            if (!pilot) {
+                demandSnapshotRepository.insert(new AiBloodRequestDemandSnapshot(saved, normalizeCityKey(saved.getCity())));
+            }
             if (assignmentService != null) assignmentService.createForNewRequest(saved, fanOut.banks());
             if (donorMatchingService != null) donorMatchingService.notifyEmergencyRequest(saved, fanOut.donors());
             if (approval != null) approval.record(saved.getId());

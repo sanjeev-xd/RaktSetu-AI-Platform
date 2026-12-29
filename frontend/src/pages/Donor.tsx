@@ -34,7 +34,18 @@ function LiveDonorHome(){
       setError(current=>current||apiErrorMessage(requestsResult.reason));
     setLoading(false)};
   useEffect(()=>{void refresh()},[]);
-  const decide=async(id:string,status:'ACCEPTED'|'REJECTED')=>{setBusy(id);setError('');try{await donorService.respond(id,status);await refresh()}catch(e){setError(apiErrorMessage(e))}finally{setBusy('')}};
+  const decide=async(id:string,status:'ACCEPTED'|'REJECTED')=>{
+    const shareContact = import.meta.env?.MODE === 'pilot' && status === 'ACCEPTED';
+    if (shareContact) {
+      const request = requests.find(item => item.id === id);
+      if (!request || !window.confirm(`Accept ${request.requestCode} and share your name and phone number with ${request.hospital}? The hospital will also see them after completion. Cancel to leave the request pending.`)) return;
+    }
+    setBusy(id);
+    setError('');
+    try { await donorService.respond(id,status,shareContact); await refresh(); }
+    catch(e) { setError(apiErrorMessage(e)); }
+    finally { setBusy(''); }
+  };
   if(loading)return <div className="max-w-3xl space-y-3" aria-busy="true"><LoadingSkeleton n={3}/></div>;
   if(error&&!profile&&!profileMissing)return <div className="card max-w-2xl"><h1 className="text-2xl font-semibold">Donor dashboard</h1><p role="alert" className="mt-3 text-sm text-red">{error}</p><button className="btn-s mt-3" onClick={()=>void refresh()}>Retry</button></div>;
   const pending=requests.filter(r=>r.status==='PENDING');

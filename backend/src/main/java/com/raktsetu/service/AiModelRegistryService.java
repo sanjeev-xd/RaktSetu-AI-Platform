@@ -21,6 +21,9 @@ import java.util.UUID;
 
 @Service
 public class AiModelRegistryService {
+    @org.springframework.beans.factory.annotation.Value("#{environment.matchesProfiles('pilot')}")
+    private boolean pilot;
+
     private final AiModelRepository repository;
     private final AdminAuditService audit;
     public AiModelRegistryService(AiModelRepository repository, AdminAuditService audit) {
@@ -86,6 +89,7 @@ public class AiModelRegistryService {
 
     @Transactional
     public AiModelDtos.Response activate(UUID id, String adminEmail) {
+        if (pilot) throw new org.springframework.security.access.AccessDeniedException("Pilot activation disabled");
         AiModel model = find(id);
         if (model.getModelStatus().equals("ACTIVE")) return toResponse(model);
         if (model.getModelStatus().equals("FAILED"))

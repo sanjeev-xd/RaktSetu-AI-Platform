@@ -39,6 +39,8 @@ import java.util.UUID;
 
 @Service
 public class DonorMatchingService {
+    @org.springframework.beans.factory.annotation.Value("#{environment.matchesProfiles('pilot')}")
+    private boolean pilot;
     private static final String CLINICAL_NOTICE = "Availability and donation-interval filters passed only; qualified clinical assessment is still required.";
 
     private final BloodRequestRepository requestRepository;
@@ -106,12 +108,8 @@ public class DonorMatchingService {
         if (contactRepository.existsByBloodRequest_IdAndDonorProfile_Id(request.getId(), donor.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This donor has already been contacted for the request");
         }
-        long priorAccepted = exampleRepository.countByDonorContactRequest_DonorProfile_IdAndResponseOutcome(
-                donor.getId(), DonorResponseOutcome.ACCEPTED);
-        long priorRejected = exampleRepository.countByDonorContactRequest_DonorProfile_IdAndResponseOutcome(
-                donor.getId(), DonorResponseOutcome.REJECTED);
         DonorContactRequest contact = new DonorContactRequest(request, donor);
-        contact.requirePhase4Snapshot();
+        if (!pilot) contact.requirePhase4Snapshot();
         try {
             contact = contactRepository.saveAndFlush(contact);
         } catch (DataIntegrityViolationException exception) {
@@ -119,14 +117,20 @@ public class DonorMatchingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "This donor has already been contacted for the request", exception);
         }
-        AiDonorResponseExample example = createSnapshot(request, donor, contact, candidate,
-                Math.toIntExact(priorAccepted), Math.toIntExact(priorRejected));
-        try {
-            exampleRepository.saveAndFlush(example);
-        } catch (DataIntegrityViolationException exception) {
-            if (!matchesConstraint(exception, "uq_ai_donor_response_examples_contact")) throw exception;
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "An invitation feature snapshot already exists", exception);
+        if (contact.isPhase4SnapshotRequired()) {
+            long priorAccepted = exampleRepository.countByDonorContactRequest_DonorProfile_IdAndResponseOutcome(
+                    donor.getId(), DonorResponseOutcome.ACCEPTED);
+            long priorRejected = exampleRepository.countByDonorContactRequest_DonorProfile_IdAndResponseOutcome(
+                    donor.getId(), DonorResponseOutcome.REJECTED);
+            AiDonorResponseExample example = createSnapshot(request, donor, contact, candidate,
+                    Math.toIntExact(priorAccepted), Math.toIntExact(priorRejected));
+            try {
+                exampleRepository.saveAndFlush(example);
+            } catch (DataIntegrityViolationException exception) {
+                if (!matchesConstraint(exception, "uq_ai_donor_response_examples_contact")) throw exception;
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "An invitation feature snapshot already exists", exception);
+            }
         }
         notificationService.publish(donor.getUser(), "Donation request from a hospital",
                 request.getHospitalName() + " has invited you to respond to blood request " + requestCode + ".",
@@ -179,6 +183,7 @@ public class DonorMatchingService {
         contact.respond(response);
         contactRepository.saveAndFlush(contact);
         if (contact.isPhase4SnapshotRequired()) {
+            if (pilot) throw new ResponseStatusException(HttpStatus.CONFLICT, "Unexpected legacy contact in pilot");
             int updated = exampleRepository.setOutcomeIfUnlabeled(contact.getId(),
                     DonorResponseOutcome.valueOf(response.name()));
             if (updated != 1) {

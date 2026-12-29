@@ -1,12 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import axios, { AxiosError, AxiosHeaders } from 'axios';
-import { validateCloudBuild, isMockMode } from '../src/services/runtimeMode.ts';
+import { validateCloudBuild, validatePilotBuild, isMockMode } from '../src/services/runtimeMode.ts';
 import { monitorSlowRequests } from '../src/services/slowRequests.ts';
 import { apiErrorMessage } from '../src/services/apiErrors.ts';
 import { attachAuthInterceptors } from '../src/services/authInterceptors.ts';
 
 const valid = { VITE_API_BASE_URL:'https://api.example.invalid/api', VITE_USE_MOCKS:'false' };
+
+test('pilot rejects demo, mocks, development and public secrets', () => {
+  const env = { ...valid, VITE_API_BASE_URL: 'https://pilot-test.onrender.com/api' };
+  assert.equal(validatePilotBuild(env, true), env.VITE_API_BASE_URL);
+  assert.throws(() => validatePilotBuild(env, false));
+  for (const change of [
+    {VITE_API_BASE_URL:'https://raktsetu-ai-platform.onrender.com/api'},
+    {VITE_API_BASE_URL:'https://raktsetu-ai-2aoy.onrender.com/api'},
+    {VITE_API_BASE_URL:'https://raktsetu-frontend-vnwf.onrender.com/api'},
+    {VITE_USE_MOCKS:'true'}, {VITE_SECRET:'forbidden'}
+  ]) assert.throws(() => validatePilotBuild({...env,...change}, true));
+});
 
 test('cloud build accepts only HTTPS API roots and production without mocks', () => {
   assert.equal(validateCloudBuild(valid,true),valid.VITE_API_BASE_URL);

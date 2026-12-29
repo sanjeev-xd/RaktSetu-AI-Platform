@@ -21,12 +21,28 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [formError, setFormError] = useState('');
   const [loading, setLoading] = useState(false);
   const registering = mode === 'register';
+  const pilot = import.meta.env?.MODE === 'pilot';
+  const [code, setCode] = useState('');
+  const [accepted, setAccepted] = useState(false);
+  const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const sessionExpired = new URLSearchParams(location.search).get('session') === 'expired';
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (loading) return;
     const validation: Record<string, string> = {};
+    if (pilot && registering) {
+      if (!privacyAccepted) {
+        setFormError('Review the pilot privacy notice before joining.');
+        return;
+      }
+      if (!/^[A-Za-z0-9_-]{43}$/.test(code.trim()) || !accepted) {
+        setFormError('Enter the invitation code and acknowledge the pilot restrictions.');
+        return;
+      }
+      if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) validation.phone = 'Use your invited number with country code, e.g. +15550100000.';
+      if (new TextEncoder().encode(password).length > 72) validation.password = 'Password exceeds 72 UTF-8 bytes.';
+    }
     if (registering && name.trim().length < 2) validation.name = 'Enter a name (at least 2 characters).';
     if (registering && !/^\+?[0-9() -]{7,20}$/.test(phone.trim())) validation.phone = 'Enter a valid phone number.';
     if (!/^\S+@\S+\.\S+$/.test(email)) validation.email = 'Enter a valid email address.';
@@ -39,7 +55,8 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
     setLoading(true);
     try {
       if (registering) {
-        await authService.register({ name: name.trim(), email: email.trim(), phone: phone.trim(), password, role: roleForForm[role] });
+        await authService.register({ name: name.trim(), email: email.trim(), phone: phone.trim(), password, role: roleForForm[role] },
+          pilot ? { code: code.trim(), accepted, privacyAccepted, noticeVersion: 'pilot-privacy-v1' } : undefined);
         notify('Account created. You can now sign in.');
         nav('/login');
         return;
@@ -48,7 +65,10 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       const signedIn = await authService.login(email.trim(), password);
       setAppRole(signedIn.role);
       notify('Signed in');
-      nav('/app');
+      const target = location.state?.participantPath;
+      if (pilot && ['/find-blood', '/blood-assistance', '/blood-assistance/track'].includes(target)) {
+        nav(target, { replace: true });
+      } else nav('/app');
     } catch (error) {
       setFormError(apiErrorMessage(error));
     } finally {
@@ -63,6 +83,23 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       {sessionExpired && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Your session expired or is invalid. Please sign in again.</p>}
       {registering && <div role="radiogroup" aria-label="Account type" className="grid grid-cols-3 gap-2">{['Donor', 'Hospital', 'Blood Bank'].map((item) => <button type="button" role="radio" aria-checked={role === item} key={item} onClick={() => setRole(item)} className={`rounded-lg border p-2 text-sm ${role === item ? 'border-red bg-red-50 text-red' : 'border-navy/20'}`}>{item}</button>)}</div>}
       {registering && <>
+        {pilot && <>
+          <label>Invitation code<input type="password" autoComplete="off" className="inp mt-1" value={code}
+            onChange={event => setCode(event.target.value)} /></label>
+          <label className="text-sm"><input type="checkbox" checked={accepted}
+            onChange={event => setAccepted(event.target.checked)} /> I understand this private pilot cannot handle emergencies. I will use my invited email, phone and role.</label>
+          <details className="text-sm">
+            <summary>How the pilot uses your account data</summary>
+            <p>We store your name, email, phone, role, password hash and acceptance time to manage your account
+              and restrict access. Authorized administrators can review accounts. The service runs on Render
+              and stores records in Neon PostgreSQL. Only join if you agree. Do not enter patient information.</p>
+            <p>Use Account settings to request deletion or contact the administrator who invited you.
+              Security and audit records may remain after account closure. Joining does not authorize
+              sharing donor contact details or training AI on your records.</p>
+          </details>
+          <label className="text-sm"><input type="checkbox" checked={privacyAccepted}
+            onChange={event => setPrivacyAccepted(event.target.checked)} /> I agree to the account data use described above.</label>
+        </>}
         <label className="text-sm">{role === 'Donor' ? 'Full name' : 'Organisation name'}<input className="inp mt-1" value={name} onChange={(event) => setName(event.target.value)} aria-invalid={!!errors.name} />{errors.name && <span role="alert" className="text-xs text-red">{errors.name}</span>}</label>
         <label className="text-sm">Phone<input className="inp mt-1" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} aria-invalid={!!errors.phone} />{errors.phone && <span role="alert" className="text-xs text-red">{errors.phone}</span>}</label>
       </>}

@@ -28,5 +28,7 @@ export const donorService = {
     ? delay({ id: 'D102', name: 'Aarav Sharma', email: 'demo@example.com', phone: '', bloodGroup: 'O_NEGATIVE', dateOfBirth: '1996-04-12', age: 30, city: 'Pune', address: null, availability, donationDates: [], lastDonationDate: null, nextEligibleDate: null, donationIntervalPassed: true, verified: false, verificationStatus: 'APPROVED', rejectionReason: null } satisfies BackendDonorProfile)
     : (await api.patch<BackendDonorProfile>('/donors/me/availability', { availability })).data,
   requests: async (): Promise<BackendDonorRequest[]> => USE_MOCKS ? delay([]) : (await api.get<BackendDonorRequest[]>('/donors/me/requests')).data,
-  respond: async (id: string, status: 'ACCEPTED' | 'REJECTED') => (await api.put<BackendDonorRequest>(`/donors/me/requests/${encodeURIComponent(id)}/decision`, { status })).data,
+  respond: async (id: string, status: 'ACCEPTED' | 'REJECTED', shareContact = false) =>
+    (await api.put<BackendDonorRequest>(`/donors/me/requests/${encodeURIComponent(id)}/decision`,
+      shareContact ? { status, shareContact } : { status })).data,
 };

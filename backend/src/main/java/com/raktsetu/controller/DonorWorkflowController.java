@@ -24,6 +24,8 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api")
 public class DonorWorkflowController {
+    @org.springframework.beans.factory.annotation.Value("#{environment.matchesProfiles('pilot')}")
+    private boolean pilot;
     private final DonorMatchingService donorMatchingService;
 
     public DonorWorkflowController(DonorMatchingService donorMatchingService) {
@@ -63,6 +65,11 @@ public class DonorWorkflowController {
     @PutMapping("/donors/me/requests/{contactId}/decision")
     public DonorContactResponse respond(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID contactId,
                                         @Valid @RequestBody DonorDecisionRequest request) {
+        if (pilot && request.status() == com.raktsetu.enums.DonorContactStatus.ACCEPTED
+                && !Boolean.TRUE.equals(request.shareContact())) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Confirm sharing contact details with the requesting hospital");
+        }
         return donorMatchingService.respond(jwt.getSubject(), contactId, request.status());
     }
 }

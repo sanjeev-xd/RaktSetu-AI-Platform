@@ -17,6 +17,14 @@ public class UserLoginService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccountSessionService sessions;
+    private boolean pilot;
+    private String dummyHash;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void configurePilot(org.springframework.core.env.Environment environment) {
+        pilot = environment.matchesProfiles("pilot");
+        if (pilot) dummyHash = passwordEncoder.encode(java.util.UUID.randomUUID().toString());
+    }
 
     public UserLoginService(UserRepository userRepository, PasswordEncoder passwordEncoder, AccountSessionService sessions) {
         this.userRepository = userRepository;
@@ -27,14 +35,22 @@ public class UserLoginService {
     @Transactional
     public AuthenticatedAccount login(LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
-        User user = userRepository.findByEmailForUpdate(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No account exists for this email"));
+        User user = userRepository.findByEmailForUpdate(email).orElse(null);
+        if (pilot) {
+            boolean correct = passwordEncoder.matches(request.password(), user == null ? dummyHash : user.getPasswordHash());
+            if (user == null || !correct || !user.isVerified() || !user.isEnabled()
+                    || sessions.isDeletionRestricted(user.getId())) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials or account unavailable");
+            }
+        } else {
+            if (user == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No account exists for this email");
 
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Incorrect password");
-        }
-        if (!user.isEnabled() || sessions.isDeletionRestricted(user.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is disabled");
+            if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Incorrect password");
+            }
+            if (!user.isEnabled() || sessions.isDeletionRestricted(user.getId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This account is disabled");
+            }
         }
 
         return new AuthenticatedAccount(new LoginResponse("SUCCESS", "Login successful", user.getId(), user.getName(),

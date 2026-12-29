@@ -71,6 +71,7 @@ cluster-created
 # Dependencies and generated output
 node_modules/
 dist/
+frontend/dist-pilot/
 target/
 .maven-user/
 .venv/
@@ -112,6 +113,14 @@ Thumbs.db
 *.tmp
 *.swp
 /docs/*
+!/docs/phase-12-pilot.md
+!/docs/phase-13-invitations.md
+!/docs/phase-14-security.md
+!/docs/phase-15-integration.md
+!/docs/phase-16-ai.md
+!/docs/phase-17-validation.md
+!/docs/phase-18-pilot.md
+!/docs/phase-20-pilot.md
 !/docs/architecture.md
 !/docs/development.md
 !/docs/ai-methodology.md

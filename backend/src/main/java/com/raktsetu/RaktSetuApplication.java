@@ -7,6 +7,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class RaktSetuApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(RaktSetuApplication.class, args);
+        DeploymentGate.checkMode(System.getenv());
+        SpringApplication application = new SpringApplication(RaktSetuApplication.class);
+        application.addInitializers(context -> DeploymentGate.checkStartup(context.getEnvironment(), System.getenv()));
+        application.run(args);
     }
 }

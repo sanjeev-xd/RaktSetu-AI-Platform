@@ -19,7 +19,18 @@ import com.raktsetu.service.AccountSessionService;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, AccountStatusFilter accountStatusFilter) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, AccountStatusFilter accountStatusFilter,
+                                            org.springframework.core.env.Environment environment) throws Exception {
+        if (environment.matchesProfiles("pilot")) {
+            http.authorizeHttpRequests(auth -> auth
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/admin/ai/intelligence/shortage/assess",
+                            "/api/admin/ai/intelligence/inventory/assess",
+                            "/api/admin/ai/intelligence/donors/recommend").hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.GET, "/api/admin/ai/**").hasRole("ADMIN")
+                    .requestMatchers("/api/admin/ai/**").denyAll()
+                    .requestMatchers("/api/public/**", "/api/inventory/available").authenticated());
+        }
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
