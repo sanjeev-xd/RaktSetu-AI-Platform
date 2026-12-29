@@ -19,6 +19,10 @@ services:
         value: direct-email
       - key: APP_DIRECT_SIGNUP
         value: "true"
+      - key: SERVER_ERROR_INCLUDE_BINDING_ERRORS
+        value: never
+      - key: SERVER_ERROR_INCLUDE_MESSAGE
+        value: never
       # Set privately on the backend before syncing this update.
       - key: BREVO_API_KEY
         sync: false

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice(assignableTypes = {
         LoginController.class, RegistrationController.class, AccountDeletionController.class,
-        PilotInvitationController.class
+        PilotInvitationController.class, DirectSignupController.class
 })
 class AuthenticationInputErrorHandler {
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})

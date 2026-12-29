@@ -20,6 +20,14 @@ class DirectSignupTest {
     @Autowired SignupCodes codes;
     @Autowired JdbcTemplate db;
 
+    @Test void invalidSignupInput() throws Exception {
+        for (String route : new String[]{"email-code", "register"}) {
+            http.perform(post("/api/auth/" + route).contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control","no-store"));
+        }
+    }
+
     @Test void signup() throws Exception {
         db.execute("CREATE SCHEMA pilot_meta");
         db.execute("CREATE TABLE pilot_meta.privacy_receipt(user_id uuid primary key, notice_version text)");
