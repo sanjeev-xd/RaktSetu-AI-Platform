@@ -31,12 +31,13 @@ services:
     branch: pilot-phase-21
     autoDeployTrigger: "off"
     rootDir: frontend
-    buildCommand: test -z "$RAKTSETU_PILOT_RELEASE" && npm ci && npm run build:pilot
+    buildCommand: npm ci && npm run build:pilot
     staticPublishPath: ./dist-pilot
     envVars:
       - key: VITE_USE_MOCKS
         value: "false"
-      # Closed build only. Replace with the verified API before opening.
+      - key: RAKTSETU_PILOT_RELEASE
+        value: invite-only-v1
       - key: VITE_API_BASE_URL
         value: https://raktsetu-pilot-api.onrender.com/api
     routes:
