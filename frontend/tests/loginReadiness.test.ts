@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loginReadiness,checkHealth} from '../src/services/loginReadiness.ts';
+import {loginReadiness,checkHealth,confirmLoginReady} from '../src/services/loginReadiness.ts';
 import {createServer} from 'node:http';
 
 test('warmup and submit share retries and cache a successful check', async () => {
@@ -102,4 +102,21 @@ test('a fresh healthy connection releases a stuck wakeup and cancels remaining p
   assert.equal(cancelled,true);
   t.mock.timers.tick(200000);
   assert.equal(calls,2);
+});
+
+test('a failed check cannot release a login, even when the page warmup failed earlier', async()=>{
+  const gate=loginReadiness(async()=> 'stop');
+  assert.equal(await confirmLoginReady(gate),false);
+  gate.dispose();
+  assert.equal(await confirmLoginReady(gate),false);
+});
+
+test('submit gets a fresh check if it joins an expiring page warmup',async()=>{
+  let first=true;
+  const gate=loginReadiness(async()=>{
+    if(first){first=false;return 'stop'}
+    return 'ready';
+  });
+  void gate.ready();
+  assert.equal(await confirmLoginReady(gate),true);
 });

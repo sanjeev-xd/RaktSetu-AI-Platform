@@ -1,14 +1,15 @@
-import axios from 'axios';
-
 type Result = 'ready' | 'retry' | 'stop';
 
 export async function checkHealth(baseURL: string, signal: AbortSignal): Promise<Result> {
   try {
     // No auth interceptor, saved token or credentials on this read-only probe.
-    const response = await axios.get('/health', {
-      baseURL, signal, params: { ready: Date.now() }, timeout: 125000, withCredentials: false, validateStatus: () => true,
+    const url = new URL(baseURL.replace(/\/$/, '') + '/health');
+    url.searchParams.set('ready', String(Date.now()));
+    const response = await fetch(url, {
+      signal, cache: 'no-store', credentials: 'omit', redirect: 'error',
+      headers: { Accept: 'application/json' },
     });
-    if (response.status === 200 && response.data?.status === 'UP') return 'ready';
+    if (response.status === 200 && (await response.json())?.status === 'UP') return 'ready';
     // A proxy may serve a temporary HTML page before the application starts.
     // Only the JSON UP above is proof of readiness.
     if (response.status >= 500 || response.status === 408 ||
@@ -98,4 +99,14 @@ export function loginReadiness(probe: (signal: AbortSignal) => Promise<Result>, 
     invalidate() { readyUntil = 0; },
     dispose() { controller.abort(); },
   };
+}
+
+// A page-open check can already be close to its deadline when the user submits.
+// Never let a stale, failed or cancelled check release a credential request.
+export async function confirmLoginReady(gate: ReturnType<typeof loginReadiness>) {
+  const started = Date.now();
+  if (await gate.ready()) return true;
+  if (Date.now() - started >= 15000) return false;
+  gate.invalidate();
+  return gate.ready();
 }

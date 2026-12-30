@@ -1,7 +1,8 @@
 import drop from '../assets/crimson-drop.svg';
 import { useEffect, useRef, useState } from 'react';
 import { Droplet } from 'lucide-react';
-import { checkHealth, loginReadiness } from '../services/loginReadiness';
+import axios from 'axios';
+import { checkHealth, loginReadiness, confirmLoginReady } from '../services/loginReadiness';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../App';
 import { authService } from '../services/authService';
@@ -32,6 +33,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const sessionExpired = new URLSearchParams(location.search).get('session') === 'expired';
 
   const service = useRef<ReturnType<typeof loginReadiness> | null>(null);
+  const [recovery, setRecovery] = useState('');
   const [connecting, setConnecting] = useState(false);
   const [waiting, setWaiting] = useState(false);
 
@@ -73,6 +75,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
     if (registering && (password.length < 12 || password.length > 72)) validation.password = 'Password must be 12–72 characters.';
     else if (!registering && password.length < 1) validation.password = 'Enter your password.';
     setErrors(validation);
+    setRecovery('');
     setFormError('');
     if (Object.keys(validation).length) return;
 
@@ -89,11 +92,15 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       const gate = service.current;
       if (gate) {
         setWaiting(true);
-        // Readiness is advisory. Only the original, user-submitted login
-        // can authenticate, even when a proxy blocks the health endpoint.
-        await gate.ready();
+        const ready = await confirmLoginReady(gate);
         setWaiting(false);
         if (service.current !== gate) return;
+        if (!ready) {
+          setFormError(navigator.onLine
+            ? 'The server is still unreachable. No password was sent. Try again when connected.'
+            : 'You are offline. Reconnect before signing in.');
+          return;
+        }
       }
       const signedIn = await authService.login(email.trim(), password);
       setAppRole(signedIn.role);
@@ -103,7 +110,18 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         nav(target, { replace: true });
       } else nav('/app');
     } catch (error) {
-      service.current?.invalidate();
+      const gate = service.current;
+      gate?.invalidate();
+      if (!registering && gate && axios.isAxiosError(error) &&
+          (!error.response || [502, 503, 504].includes(error.response.status))) {
+        setRecovery('Connection interrupted. Checking the server without resending your password…');
+        const recovered = await gate.ready();
+        if (service.current !== gate) return;
+        setRecovery(recovered
+          ? 'The server is responding again. Select Log in to retry.'
+          : 'Connection still unavailable. Check your network and try again.');
+        return;
+      }
       setFormError(apiErrorMessage(error));
     } finally {
       setLoading(false);
@@ -178,6 +196,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         <Droplet aria-hidden className="shrink-0 animate-pulse text-red" fill="currentColor" size={22}/>
         <span>{waiting ? 'Connecting to the server. Login will continue automatically.' : 'Getting the server ready. You can enter your details now.'} Allow up to 3 minutes. Keep this page open.</span>
       </div>}
+      {!registering && recovery && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-navy">{recovery}</p>}
       {formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red">{formError}</p>}
       {!registering && USE_MOCKS && <p className="text-xs text-navy/60">Demo mode is enabled; real API authentication is disabled.</p>}
       <button className="btn-p disabled:cursor-not-allowed disabled:opacity-60" disabled={loading}>{waiting ? 'Connecting…' : loading ? 'Please wait…' : registering ? 'Create account' : 'Log in'}</button>
