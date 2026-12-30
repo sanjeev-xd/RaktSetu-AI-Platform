@@ -1,3 +1,4 @@
+import drop from '../assets/crimson-drop.svg';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../App';
@@ -77,10 +78,19 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
     }
   };
 
-  return <div className="grid min-h-screen md:grid-cols-2">
-    <div className="hidden flex-col justify-between bg-navy p-10 text-white md:flex"><span className="text-white"><Logo /></span><div><h1 className="text-4xl font-semibold">Because when every drop matters, the right connection can make the difference.</h1><p className="mt-4 text-white/70">Hospitals, blood banks and donors on one coordinated network.</p></div><p className="text-xs text-white/50">Operational matching assistance only. Not a substitute for clinical testing.</p></div>
-    <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-sm flex-col justify-center gap-4 p-6">
+  return <div className="auth-layout grid min-h-screen md:grid-cols-2">
+    <div className="auth-poster hidden md:flex">
+      <Link to="/"><Logo /></Link>
+      <img src={drop} alt="" width="640" height="520"/>
+      <div><h1>Every connection<br/>starts with you.</h1>
+        <p className="mt-4">Hospitals, blood banks and donors on one coordinated network.</p>
+        <p className="mt-6 text-xs">Operational matching assistance only. Not a substitute for clinical testing.</p>
+      </div>
+    </div>
+    <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-lg flex-col justify-center gap-4 p-6">
+      <Link to="/" className="mb-4 md:hidden"><Logo/></Link>
       <h2 className="text-3xl font-semibold">{registering ? 'Create your account' : 'Welcome back'}</h2>
+      <nav className="auth-tabs" aria-label="Account access"><Link aria-current={!registering ? "page" : undefined} to="/login">Log in</Link><Link aria-current={registering ? "page" : undefined} to="/register">Sign up</Link></nav>
       {sessionExpired && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Your session expired or is invalid. Please sign in again.</p>}
       {registering && <div role="radiogroup" aria-label="Account type" className="grid grid-cols-3 gap-2">{['Donor', 'Hospital', 'Blood Bank'].map((item) => <button type="button" role="radio" aria-checked={role === item} key={item} onClick={() => setRole(item)} className={`rounded-lg border p-2 text-sm ${role === item ? 'border-red bg-red-50 text-red' : 'border-navy/20'}`}>{item}</button>)}</div>}
       {registering && <>
@@ -130,7 +140,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
           <span role="status">Check your inbox. Your 8-digit code expires in 10 minutes. Wait a minute before resending.</span>
         </label>}
       </div>}
-      <label className="text-sm">Password<input className="inp mt-1" type="password" autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} />{errors.password && <span role="alert" className="text-xs text-red">{errors.password}</span>}</label>
+      <label className="text-sm">Password<input className="inp mt-1" type="password" placeholder={registering ? "Create a password" : "Enter your password"} autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} />{errors.password && <span role="alert" className="text-xs text-red">{errors.password}</span>}</label>
       {!registering && !USE_MOCKS && <Link className="text-sm text-red" to="/recover-account">Recover a deactivated account</Link>}
       {formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red">{formError}</p>}
       {!registering && USE_MOCKS && <p className="text-xs text-navy/60">Demo mode is enabled; real API authentication is disabled.</p>}

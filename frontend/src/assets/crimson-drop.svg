@@ -1,0 +1,33 @@
+<svg viewBox="0 0 640 520" xmlns="http://www.w3.org/2000/svg" color="#d51c48">
+<defs>
+<linearGradient id="ruby1" x1="0" y1="0" x2=".6" y2="1">
+<stop stop-color="#ffbcc0"/>
+<stop offset=".28" stop-color="#ff5269"/>
+<stop offset=".67" stop-color="#e30736"/>
+<stop offset="1" stop-color="#870024"/>
+</linearGradient>
+<linearGradient id="gloss1" x2=".2" y2="1">
+<stop stop-color="white"/>
+<stop offset="1" stop-color="white" stop-opacity="0"/>
+</linearGradient>
+<radialGradient id="shadow1">
+<stop stop-color="#a9002b" stop-opacity=".33"/>
+<stop offset="1" stop-color="#bc092b" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<circle cx="320" cy="260" r="169" fill="none" stroke="currentColor" stroke-opacity=".19" stroke-dasharray="none"/>
+<circle cx="320" cy="260" r="207" fill="none" stroke="currentColor" stroke-opacity=".19" stroke-dasharray="3 6"/>
+<circle cx="320" cy="260" r="245" fill="none" stroke="currentColor" stroke-opacity=".19" stroke-dasharray="none"/>
+<circle cx="320" cy="260" r="283" fill="none" stroke="currentColor" stroke-opacity=".19" stroke-dasharray="3 6"/>
+<ellipse fill="url(#shadow1)" cx="320" cy="453" rx="151" ry="24"/>
+<path d="M320 56 C296 122 182 226 182 303 A138 134 0 1 0 458 303 C458 226 344 122 320 56" fill="url(#ruby1)"/>
+<path d="M319 81 C293 141 182 241 194 312 Q207 352 226 260 Q236 223 319 81" fill="url(#gloss1)" opacity=".93"/>
+<path d="M223 385 Q385 467 449 268 Q467 392 349 429 Q269 443 223 385" fill="#ff5179" opacity=".42"/>
+<path d="M223 294h50l17-35 28 81 30-111 23 65h45" fill="none" stroke="white" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="113" cy="260" r="6" fill="url(#ruby1)" stroke="white" stroke-width="3"/>
+<circle cx="470" cy="119" r="10" fill="url(#ruby1)" stroke="white" stroke-width="3"/>
+<circle cx="485" cy="386" r="14" fill="url(#ruby1)" stroke="white" stroke-width="3"/>
+<circle cx="236" cy="71" r="6" fill="url(#ruby1)" stroke="white" stroke-width="3"/>
+<circle cx="70" cy="323" r="10" fill="url(#ruby1)" stroke="white" stroke-width="3"/>
+<circle cx="550" cy="225" r="14" fill="url(#ruby1)" stroke="white" stroke-width="3"/>
+</svg>

@@ -6,3 +6,125 @@ h1,h2,h3{@apply font-serif}
 .card{@apply rounded-xl border border-navy/10 bg-white p-5 shadow-sm}
 .inp{@apply w-full rounded-lg border border-navy/20 bg-white px-3 py-2.5 text-sm focus:outline-2 focus:outline-red}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Crimson theme. Keep utility overrides for validation and status colours. */
+:root { --crimson:#c91038; --edge:#e3e7ef; --rose:#fff0f3; --ink:#15213d }
+body { background:#f6f8fc }
+h1,h2,h3 { font-family:inherit; letter-spacing:-.025em }
+h1 { font-weight:700 }
+h2,h3 { font-weight:600 }
+.brand { white-space:nowrap; letter-spacing:-.04em }
+.brand small { font:700 .78rem system-ui; letter-spacing:0; color:var(--crimson) }
+.eyebrow { color:var(--crimson); font-size:.72rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase }
+:where(a,button,summary):focus-visible { outline:3px solid var(--crimson); outline-offset:3px }
+.btn-p,.btn-s { border-radius:.72rem; font-weight:600; min-height:44px }
+.btn-p { box-shadow:0 4px 10px #c9103814 }
+.btn-s { border-color:#d5dbe6 }
+.inp { border-radius:.68rem; border-color:#d2d9e6; min-height:44px }
+.inp:focus { outline:2px solid var(--crimson); outline-offset:1px }
+.inp[aria-invalid=true] { border-color:var(--crimson) }
+.card { border-radius:1.1rem; box-shadow:0 4px 14px #12234a05; min-width:0; overflow-wrap:anywhere }
+.card .font-serif { font-family:inherit; font-weight:600 }
+a.card:hover { border-color:#de8092 }
+.card table th { font-weight:600; background:#f6f8fc; color:#39475e }
+.card tbody tr:hover { background:#fafbfe }
+.card :is(td,th) { overflow-wrap:normal }
+[role=dialog] { border-radius:1.2rem }
+
+/* Public and authentication pages */
+.landing { background:white }
+.hero { background:linear-gradient(105deg,white 30%,#ffedf1); border-block:1px solid var(--edge); padding:clamp(2rem,5vw,5rem) 0 }
+.hero h1 { font-size:clamp(2.55rem,5.2vw,4.65rem); line-height:1.05; letter-spacing:-.05em; margin:1.25rem 0 }
+.hero figure { position:relative; max-width:36rem }
+.hero figure span { position:absolute; top:20%; left:2%; display:flex; gap:.6rem; align-items:center; padding:.85em 1em; border-radius:1rem; background:white; font-weight:600; font-size:clamp(.72rem,1.1vw,.94rem); box-shadow:0 12px 32px #73001b17 }
+.hero figure span:last-child { top:72%; left:auto; right:0 }
+.hero figure svg,.pipeline svg { color:var(--crimson); flex:none }
+.pipeline>div>div:first-child { height:100%; border-radius:1rem }
+.auth-layout { background:white }
+.auth-poster { position:sticky; top:0; height:100dvh; min-height:35rem; padding:clamp(2rem,4vw,4rem); flex-direction:column; justify-content:space-between; color:white; background:radial-gradient(ellipse at 50% 40%,#ff8294,#c00b36 57%,#810323) }
+.auth-poster .brand small { color:white }
+.auth-poster .brand>span { background:white; color:var(--crimson) }
+.auth-poster img { min-height:0; object-fit:contain; align-self:center }
+.auth-poster h1 { font-size:clamp(2rem,3.5vw,3.5rem); line-height:1.08 }
+.auth-layout form { padding-block:2.5rem }
+.auth-layout h2 { font-weight:700; font-size:clamp(1.8rem,3vw,2.5rem); line-height:1.15 }
+.auth-layout label { font-weight:500 }
+.auth-layout .inp { margin-top:.5rem; min-height:49px }
+.auth-tabs { display:flex; background:#f3f5f9; padding:5px; border-radius:.85rem; margin:.4rem 0 }
+.auth-tabs a { flex:1; padding:.65rem; border-radius:.65rem; font-weight:600; text-align:center }
+.auth-tabs [aria-current] { color:var(--crimson); background:white; box-shadow:0 2px 7px #19244212 }
+
+/* All signed-in roles */
+.workspace>aside { position:sticky; top:0; height:100dvh; overflow-y:auto; scrollbar-width:thin }
+.workspace nav a { font-weight:500 }
+.workspace nav a[aria-current=page] { background:var(--rose); color:var(--crimson); font-weight:600 }
+.workspace aside nav a { border-radius:.75rem; min-height:45px }
+.workspace aside nav svg { flex:none }
+.workspace aside .eyebrow { color:#66738c; font-size:.65rem }
+.topbar { margin:-1rem -1rem 1.5rem; padding:.9rem 1rem; background:white; border-bottom:1px solid var(--edge) }
+.topbar .inp { background:#f8f9fc; border-color:var(--edge) }
+.workspace main>div:not(.topbar) { max-width:86rem }
+.dashboard { max-width:78rem }
+.metrics { grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr)) }
+.metric { display:flex; align-items:center; gap:.85rem; padding:1rem }
+.metric svg { box-sizing:content-box; padding:.7rem; flex:none; background:var(--rose); border-radius:.9rem; color:var(--crimson) }
+.metric:nth-child(4n+2) svg { background:#e5f8f3; color:#087e68 }
+.metric:nth-child(4n+3) svg { background:#ebefff; color:#455bc1 }
+.metric:nth-child(4n) svg { background:#fff4df; color:#a56310 }
+.availability-ring { border-radius:50%; height:7rem; width:7rem; mask:radial-gradient(circle,transparent 48%,black 50%) }
+.donor-intro { display:grid; grid-template-columns:1.8fr 1fr; gap:1rem; margin-top:1.2rem }
+.donor-banner,.donor-pass { border-radius:1.25rem; padding:1.6rem }
+.donor-banner { background:url('./assets/crimson-drop.svg') right center / auto 96% no-repeat,linear-gradient(105deg,#fff5f6,#ffdae2); padding-right:35% }
+.donor-pass { display:flex; flex-direction:column; gap:.5rem; color:white; overflow-wrap:anywhere; background:repeating-radial-gradient(ellipse at 105% 130%,transparent 0 7px,#ffffff12 8px,transparent 9px),linear-gradient(120deg,#920f2e,#d4123d) }
+.donor-pass strong { margin-top:auto }
+#donation-requests { scroll-margin-top:1rem }
+@media(min-width:768px){
+  .topbar { margin:-2rem -2rem 2rem; padding:1.1rem 2rem }
+  .topbar>div:first-of-type { margin-right:auto }
+}
+@media(max-width:1150px){
+  .donor-banner { background-size:36% auto,cover }
+}
+@media(max-width:900px){
+  .donor-intro { grid-template-columns:1fr }
+}
+@media(max-width:767px){
+  .hero figure { max-width:25rem; margin:1rem auto 0 }
+  .landing header .brand { margin-right:auto }
+  .metrics { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .metric { align-items:flex-start; flex-direction:column; gap:.4rem }
+  .metric svg { padding:.45rem }
+  .workspace nav[aria-label=Mobile] { padding-bottom:calc(.5rem + env(safe-area-inset-bottom)); box-shadow:0 -6px 24px #12234a07 }
+  .workspace nav[aria-label=Mobile] a { border-radius:.75rem }
+  .workspace main { padding-bottom:calc(7rem + env(safe-area-inset-bottom)) }
+  .card { padding:1rem }
+  .workspace h1 { font-size:1.65rem; overflow-wrap:anywhere }
+  .auth-layout form { padding:1.5rem 1.1rem }
+  .auth-layout .inp { font-size:1rem }
+}
+
+.shortcuts {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  margin-block:1rem;
+  gap:.75rem;
+}
+.shortcuts a {
+  display:flex;
+  align-items:center;
+  gap:.75rem;
+  background:linear-gradient(110deg,#fff1f4,#fffafa);
+  padding:1.15rem;
+  border:1px solid #f3dbe1;
+  border-radius:1rem;
+}
+.shortcuts svg { flex:none; color:var(--crimson) }
+.shortcuts svg:last-child { margin-left:auto }
+.shortcuts a:hover { border-color:var(--crimson) }
+@media(max-width:960px){
+  .shortcuts { grid-template-columns:1fr }
+  .shortcuts a { padding:.8rem }
+}
+@media(min-width:1300px){
+  .metrics:has(> :nth-child(10)) { grid-template-columns:repeat(5,minmax(0,1fr)) }
+}

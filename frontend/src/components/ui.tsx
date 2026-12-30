@@ -1,3 +1,4 @@
+import {Activity,Boxes,Droplets,Building2,Users,ClipboardList} from 'lucide-react';
 import {ReactNode,useEffect,useRef} from 'react';import {AlertTriangle,Inbox,X} from 'lucide-react';
 export function Modal({open,onClose,title,children}:{
   open:boolean; onClose:()=>void; title:string; children:ReactNode;
@@ -60,7 +61,15 @@ export const EmptyState=({title,body}:{title:string;body:string})=><div classNam
 export const ErrorState=({body,retry}:{body:string;retry:()=>void})=><div role="alert" className="card max-w-md border-red/30"><p className="font-medium text-red">Something went wrong</p><p className="text-sm text-navy/70">{body}</p><button className="btn-s mt-3" onClick={retry}>Try again</button></div>;
 export const Toast=({text}:{text:string})=><div role="status" aria-live="polite" className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 md:bottom-6">{text&&<div className="rounded-lg bg-navy px-4 py-2 text-sm text-white shadow-lg">{text}</div>}</div>;
 export const LoadingSkeleton=({n=3}:{n?:number})=><>{Array.from({length:n},(_,i)=><div key={i} className="card h-28 animate-pulse"/>)}</>;
-export const StatCard=({l,v,tone}:{l:string;v:string|number;tone?:string})=><div className="card"><p className="text-sm text-navy/60">{l}</p><p className={`font-serif text-3xl ${tone||''}`}>{v}</p></div>;
+export function StatCard({l,v,tone}:{l:string;v:string|number;tone?:string}) {
+  const Icon = /inventory|stock/i.test(l) ? Boxes : /donor/i.test(l) ? Users :
+    /hospital|bank/i.test(l) ? Building2 : /request/i.test(l) ? ClipboardList :
+    /donation/i.test(l) ? Droplets : Activity;
+  return <div className="card metric">
+    <Icon size={20} aria-hidden/>
+    <div><p className="text-sm text-navy/70">{l}</p><p className={'text-2xl font-semibold '+(tone||'')}>{v}</p></div>
+  </div>;
+}
 export const DatePicker=({value,onChange,label}:{value:string;onChange:(v:string)=>void;label:string})=><input type="date" aria-label={label} className="inp mt-1" max={new Date().toISOString().slice(0,10)} value={value} onChange={e=>onChange(e.target.value)}/>;
 import {useState as useS,useEffect as useE} from 'react';
 export const useDelay=(ms=500)=>{const [r,setR]=useS(false);useE(()=>{const t=setTimeout(()=>setR(true),ms);return()=>clearTimeout(t)},[]);return r};

@@ -49,14 +49,26 @@ function LiveDonorHome(){
   if(loading)return <div className="max-w-3xl space-y-3" aria-busy="true"><LoadingSkeleton n={3}/></div>;
   if(error&&!profile&&!profileMissing)return <div className="card max-w-2xl"><h1 className="text-2xl font-semibold">Donor dashboard</h1><p role="alert" className="mt-3 text-sm text-red">{error}</p><button className="btn-s mt-3" onClick={()=>void refresh()}>Retry</button></div>;
   const pending=requests.filter(r=>r.status==='PENDING');
-  return <div className="max-w-3xl"><h1 className="flex items-center gap-2 text-3xl font-semibold">Donor dashboard {profile?.verificationStatus==='APPROVED'&&<BadgeCheck size={18} className="text-green-700"/>}</h1>
+  return <div className="dashboard"><h1 className="flex items-center gap-2 text-3xl font-semibold">Donor dashboard {profile?.verificationStatus==='APPROVED'&&<BadgeCheck size={18} className="text-green-700"/>}</h1>
+    {profile && !error && !loading && <div className="donor-intro">
+      <section className="donor-banner">
+        <p className="eyebrow">Donor network</p>
+        <h2 className="mt-2 text-2xl font-semibold">{pending.length} pending {pending.length===1?'request':'requests'}</h2>
+        <a className="btn-p mt-4" href="#donation-requests">View requests →</a>
+      </section>
+      <Link to="/app/profile" className="donor-pass">
+        <span className="flex items-center gap-2 font-semibold"><Droplet size={19}/> RaktSetu AI</span>
+        <strong className="text-xl">{profile.name}</strong>
+        <span className="flex flex-wrap justify-between gap-2">{profile.city} <b>{donorGroupLabel(profile.bloodGroup)}</b></span>
+      </Link>
+    </div>}
     <Link to="/app/notifications" className="card my-4 block"><p className="font-medium">Alerts · {unreadNotificationCount} unread</p><p className="mt-1 text-sm text-navy/60">{notes[0]?.title ? `${notes[0].title}: ${notes[0].text}` : 'No new alerts.'}</p></Link>
     {error&&<p role="alert" className="my-3 text-sm text-red">{error}</p>}
     {profileMissing&&<div className="card my-4 border-amber-300 bg-amber-50"><p className="font-medium">Create your donor profile</p><p className="mt-1 text-sm">Set up your donor profile to view eligibility and receive relevant requests.</p><Link className="btn-p mt-3 inline-block" to="/app/profile">Create Donor Profile</Link></div>}
     {profile&&<div className={`card mb-4 border ${profile.verificationStatus==='APPROVED'?'border-green-200 bg-green-50':profile.verificationStatus==='REJECTED'?'border-red-200 bg-red-50':'border-amber-300 bg-amber-50'}`}><p className="font-medium">Donor profile verification: {profile.verificationStatus}</p><p className="mt-1 text-sm">{donorVerificationMessage(profile)}</p>{profile.verificationStatus!=='APPROVED'&&<Link className="mt-2 inline-block text-sm underline" to="/app/profile">Review donor profile</Link>}</div>}
     {profile&&<div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4">{[['Blood group',donorGroupLabel(profile.bloodGroup)],['Availability',profile.availability],['Last donation',profile.lastDonationDate??'Not recorded'],['Next eligible',profile.nextEligibleDate??'No previous donation']].map(([k,v])=><div className="card" key={k}><p className="text-xs text-navy/60">{k}</p><p className="font-medium">{v}</p></div>)}</div>}
     {profile&&(!profile.donationIntervalPassed||profile.availability!=='AVAILABLE')&&<div className="card mb-4 border-amber-300 bg-amber-50"><p className="font-medium">{!profile.donationIntervalPassed?'Donation cooldown':'Donor availability is off'}</p><p className="mt-1 text-sm">{!profile.donationIntervalPassed?`You cannot accept a donation request until ${profile.nextEligibleDate??'your next eligible date'}.`:"Your profile is marked unavailable. Change availability in Profile before accepting a request."}</p>{profile.availability!=='AVAILABLE'&&<Link className="mt-2 inline-block text-sm underline" to="/app/profile">Update availability</Link>}</div>}
-    <h2 className="mb-3 text-xl">Donation requests</h2>{pending.length===0&&<div className="card mb-3 text-sm text-navy/60">No pending donation requests.</div>}
+    <h2 id="donation-requests" className="mb-3 text-xl">Donation requests</h2>{pending.length===0&&<div className="card mb-3 text-sm text-navy/60">No pending donation requests.</div>}
     <div className="space-y-3">{requests.map(r=><article className="card" key={r.id}><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-medium">{r.requestCode} · {donorGroupLabel(r.group)} {r.component}</h3><StatusBadge s={donorRequestLabel(r.status)}/></div><p className="mt-2 text-sm">{r.units} units · {r.urgency} · {r.city}</p><p className="text-sm text-navy/60">{r.hospital} · received {new Date(r.createdAt).toLocaleString()}</p>{r.status==='PENDING'&&!isDonorRequestActive(r)&&<p className="mt-3 text-sm text-navy/60">This blood request is closed. You can no longer accept or decline it.</p>}{r.status==='PENDING'&&isDonorRequestActive(r)&&<div className="mt-3 flex gap-2"><button className="btn-p" disabled={!!busy||!canAcceptDonorRequest(profile,r)} onClick={()=>void decide(r.id,'ACCEPTED')}>{busy===r.id?'Updating…':'Accept'}</button><button className="btn-s" disabled={!!busy} onClick={()=>void decide(r.id,'REJECTED')}>Decline</button></div>}{r.status==='ACCEPTED'&&<p className="mt-2 text-xs text-navy/60">You consented to share contact details with the hospital. A qualified professional must determine medical eligibility.</p>}</article>)}</div>
     <p className="mt-4 text-xs text-navy/60">Showing requests and donation history from your account. Eligibility filters do not replace clinical assessment.</p>
   </div>;
