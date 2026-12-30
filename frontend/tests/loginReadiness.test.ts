@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loginReadiness,checkHealth,confirmLoginReady} from '../src/services/loginReadiness.ts';
+import {loginReadiness,checkHealth,confirmLoginReady,wakeViaSite} from '../src/services/loginReadiness.ts';
 import {createServer} from 'node:http';
 
 test('warmup and submit share retries and cache a successful check', async () => {
@@ -119,4 +119,58 @@ test('submit gets a fresh check if it joins an expiring page warmup',async()=>{
   });
   void gate.ready();
   assert.equal(await confirmLoginReady(gate),true);
+});
+
+test('only a direct UP can release login, even when the fallback is healthy',async()=>{
+  let wakes=0, starts=0;
+  const gate=loginReadiness(async()=> 'retry',async()=>{},async()=>{
+    wakes++;
+    return 'ready';
+  },()=>starts++);
+  assert.equal(await gate.ready(),false);
+  assert.equal(wakes,1);
+  assert.equal(starts,1);
+});
+
+test('slow wake is shared, bounded and cancelled when leaving login',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:1000});
+  let wakes=0, cancelled=false;
+  const gate=loginReadiness(signal=>new Promise(resolve=>{
+    signal.addEventListener('abort',()=>resolve('stop'));
+  }),undefined,signal=>new Promise(resolve=>{
+    wakes++;
+    signal.addEventListener('abort',()=>{cancelled=true;resolve('stop')});
+  }));
+  const first=gate.ready();
+  assert.equal(first,gate.ready());
+  t.mock.timers.tick(9999);
+  assert.equal(wakes,0);
+  t.mock.timers.tick(1);
+  assert.equal(wakes,1);
+  gate.dispose();
+  assert.equal(await first,false);
+  assert.equal(cancelled,true);
+});
+
+test('fallback sends an anonymous health GET and diagnoses an invalid rewrite',async t=>{
+  const codes:string[]=[];
+  t.mock.method(globalThis,'fetch',async(url:URL,options:RequestInit)=>{
+    assert.equal(url.href.split('?')[0],'https://site.example/wake-api');
+    assert.deepEqual([...url.searchParams.keys()],['ready']);
+    assert.equal(options.method??'GET','GET');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(options.redirect,'error');
+    assert.deepEqual(options.headers,{Accept:'application/json'});
+    return new Response('<html>SPA</html>');
+  });
+  assert.equal(await wakeViaSite('https://site.example',new AbortController().signal,c=>codes.push(c)),'retry');
+  assert.deepEqual(codes,['INVALID-RESPONSE']);
+});
+
+test('diagnostics contain only status codes, never a response body',async t=>{
+  const codes:string[]=[];
+  t.mock.method(globalThis,'fetch',async()=>new Response('private detail',{status:502}));
+  assert.equal(await checkHealth('https://api.example/api',new AbortController().signal,c=>codes.push(c)),'retry');
+  assert.deepEqual(codes,['HTTP-502']);
 });

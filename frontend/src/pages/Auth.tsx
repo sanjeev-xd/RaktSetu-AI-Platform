@@ -2,7 +2,7 @@ import drop from '../assets/crimson-drop.svg';
 import { useEffect, useRef, useState } from 'react';
 import { Droplet } from 'lucide-react';
 import axios from 'axios';
-import { checkHealth, loginReadiness, confirmLoginReady } from '../services/loginReadiness';
+import { checkHealth, loginReadiness, confirmLoginReady, wakeViaSite } from '../services/loginReadiness';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../App';
 import { authService } from '../services/authService';
@@ -11,6 +11,23 @@ import { api, USE_MOCKS } from '../services/api';
 import { useStore, type Role } from '../store';
 
 const roleForForm: Record<string, Role> = { Donor: 'donor', Hospital: 'hospital', 'Blood Bank': 'bank' };
+
+function ConnectionStatus({ waiting, started }: {waiting: boolean; started: number}) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const elapsed = Math.max(0, Math.floor((now - started) / 1000));
+  return <div className="flex items-center gap-3 rounded-xl bg-red-50 p-3 text-sm text-navy">
+    <Droplet aria-hidden className="shrink-0 motion-safe:animate-pulse text-red" fill="currentColor" size={22}/>
+    <div className="flex-1">
+      <div role="status">{waiting ? 'Connecting to the server. Login will continue automatically.' : 'Getting the server ready. You can enter your details now.'}</div>
+      <div className="mt-1 text-xs">{elapsed >= 10 ? 'Checking the connection' : 'Connecting'} · {elapsed}s elapsed · Allow up to 3 minutes.</div>
+      <progress aria-label="Connection time elapsed in seconds" className="mt-2 block h-1 w-full accent-red" max={180} value={elapsed}/>
+    </div>
+  </div>;
+}
 
 export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const nav = useNavigate();
@@ -36,10 +53,20 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [recovery, setRecovery] = useState('');
   const [connecting, setConnecting] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [started, setStarted] = useState(0);
+  const diagnostic = useRef({ direct: 'TIMEOUT', wake: 'IDLE' });
 
   useEffect(() => {
     if (!pilot || registering || USE_MOCKS) return;
-    const gate = loginReadiness(signal => checkHealth(api.defaults.baseURL!, signal));
+    const gate = loginReadiness(signal =>
+      checkHealth(api.defaults.baseURL!, signal, code => { diagnostic.current.direct = code; }),
+    undefined, signal => {
+      diagnostic.current.wake = 'TIMEOUT';
+      return wakeViaSite(window.location.origin, signal, code => { diagnostic.current.wake = code; });
+    }, () => {
+      setStarted(Date.now());
+      diagnostic.current = {direct: 'TIMEOUT', wake: 'IDLE'};
+    });
     service.current = gate;
     const timer = window.setTimeout(() => setConnecting(true), 1200);
     void gate.ready().finally(() => {
@@ -96,8 +123,9 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         setWaiting(false);
         if (service.current !== gate) return;
         if (!ready) {
+          const {direct, wake} = diagnostic.current;
           setFormError(navigator.onLine
-            ? 'The server is still unreachable. No password was sent. Try again when connected.'
+            ? `Could not connect. No password was sent. Try again. (API: ${direct}, wake: ${wake})`
             : 'You are offline. Reconnect before signing in.');
           return;
         }
@@ -192,10 +220,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       </div>}
       <label className="text-sm">Password<input className="inp mt-1" type="password" readOnly={waiting} placeholder={registering ? "Create a password" : "Enter your password"} autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} />{errors.password && <span role="alert" className="text-xs text-red">{errors.password}</span>}</label>
       {!registering && !USE_MOCKS && <Link className="text-sm text-red" to="/recover-account">Recover a deactivated account</Link>}
-      {!registering && (connecting || waiting) && <div role="status" className="flex items-center gap-3 rounded-xl bg-red-50 p-3 text-sm text-navy">
-        <Droplet aria-hidden className="shrink-0 animate-pulse text-red" fill="currentColor" size={22}/>
-        <span>{waiting ? 'Connecting to the server. Login will continue automatically.' : 'Getting the server ready. You can enter your details now.'} Allow up to 3 minutes. Keep this page open.</span>
-      </div>}
+      {!registering && (connecting || waiting) && <ConnectionStatus waiting={waiting} started={started}/>}
       {!registering && recovery && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-navy">{recovery}</p>}
       {formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red">{formError}</p>}
       {!registering && USE_MOCKS && <p className="text-xs text-navy/60">Demo mode is enabled; real API authentication is disabled.</p>}

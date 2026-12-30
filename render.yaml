@@ -45,6 +45,10 @@ services:
       - key: VITE_API_BASE_URL
         value: https://raktsetu-pilot-api.onrender.com/api
     routes:
+      # A health-only wake-up path. Keep all credentials on the direct API.
+      - type: rewrite
+        source: /wake-api
+        destination: https://raktsetu-pilot-api.onrender.com/api/health
       - type: rewrite
         source: /*
         destination: /index.html
