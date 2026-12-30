@@ -38,6 +38,20 @@ export function loginReadiness(probe: (signal: AbortSignal) => Promise<Result>, 
   let pending: Promise<boolean> | undefined;
   let readyUntil = 0;
 
+  // A proxy can hold the original connection after another instance is ready.
+  // Send a bounded sequence of fresh GETs only while that request is stuck.
+  async function followUp(signal: AbortSignal) {
+    for (const delay of [45000, 20000, 20000, 20000, 20000, 20000]) {
+      await pause(delay, signal);
+      if (signal.aborted) return false;
+      const result = await probe(signal);
+      if (signal.aborted) return false;
+      if (result === 'ready') return true;
+      if (result === 'stop') return false;
+    }
+    return false;
+  }
+
   async function run() {
     // Allow one slow request to complete across a cold boot. Bound the entire
     // run separately, including backoff, even on a persistently down server.
@@ -50,7 +64,18 @@ export function loginReadiness(probe: (signal: AbortSignal) => Promise<Result>, 
       for (const delay of [0, 2000, 4000, 8000, 12000, 15000, 20000, 20000, 20000, 20000, 20000, 20000, 15000]) {
         if (delay) await wait(delay, attempt.signal);
         if (attempt.signal.aborted || Date.now() >= deadline) return false;
-        const result = await probe(attempt.signal);
+        const check = new AbortController();
+        const stopCheck = () => check.abort();
+        attempt.signal.addEventListener('abort', stopCheck, {once:true});
+        let result: Result;
+        try {
+          const primary = probe(check.signal);
+          const fresh = followUp(check.signal).then(ok => ok ? 'ready' as const : primary);
+          result = await Promise.race([primary, fresh]);
+        } finally {
+          stopCheck();
+          attempt.signal.removeEventListener('abort', stopCheck);
+        }
         if (attempt.signal.aborted || Date.now() >= deadline || result === 'stop') return false;
         if (result === 'ready') {
           readyUntil = Date.now() + 30000;

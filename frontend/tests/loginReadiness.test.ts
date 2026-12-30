@@ -40,7 +40,7 @@ test('an aborted probe does not start another request',async()=>{
   assert.equal(calls,1);
 });
 
-test('only a healthy GET allows login, never retry a 401 or accept a proxy HTML page',async()=>{
+test('only a healthy GET signals readiness, never retry a 401 or accept a proxy HTML page',async()=>{
   let status=502,body='down';
   const requests:string[]=[];
   const server=createServer((q,s)=>{
@@ -83,4 +83,23 @@ test('total timeout aborts an outstanding probe and manual retry still works',as
   t.mock.timers.tick(180000);
   assert.equal(await pending,false);
   assert.equal(await gate.ready(),true);
+});
+
+test('a fresh healthy connection releases a stuck wakeup and cancels remaining polls',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:1000});
+  let calls=0, cancelled=false;
+  const gate=loginReadiness(async signal=>{
+    if(++calls===1) return new Promise(resolve=>signal.addEventListener('abort',()=>{
+      cancelled=true;
+      resolve('retry');
+    }));
+    return 'ready';
+  });
+  const pending=gate.ready();
+  assert.equal(pending,gate.ready());
+  t.mock.timers.tick(45000);
+  assert.equal(await pending,true);
+  assert.equal(cancelled,true);
+  t.mock.timers.tick(200000);
+  assert.equal(calls,2);
 });

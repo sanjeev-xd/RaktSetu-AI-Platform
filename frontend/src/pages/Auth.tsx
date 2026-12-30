@@ -89,13 +89,11 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       const gate = service.current;
       if (gate) {
         setWaiting(true);
-        const ready = await gate.ready();
+        // Readiness is advisory. Only the original, user-submitted login
+        // can authenticate, even when a proxy blocks the health endpoint.
+        await gate.ready();
         setWaiting(false);
         if (service.current !== gate) return;
-        if (!ready) {
-          setFormError('Unable to reach the server. Your login was not sent. Check your connection and try again.');
-          return;
-        }
       }
       const signedIn = await authService.login(email.trim(), password);
       setAppRole(signedIn.role);
