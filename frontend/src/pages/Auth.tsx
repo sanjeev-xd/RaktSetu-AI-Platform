@@ -178,7 +178,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
       {!registering && !USE_MOCKS && <Link className="text-sm text-red" to="/recover-account">Recover a deactivated account</Link>}
       {!registering && (connecting || waiting) && <div role="status" className="flex items-center gap-3 rounded-xl bg-red-50 p-3 text-sm text-navy">
         <Droplet aria-hidden className="shrink-0 animate-pulse text-red" fill="currentColor" size={22}/>
-        <span>{waiting ? 'Connecting to the server. Login will continue automatically.' : 'Getting the server ready. You can enter your details now.'} This can take a couple of minutes.</span>
+        <span>{waiting ? 'Connecting to the server. Login will continue automatically.' : 'Getting the server ready. You can enter your details now.'} Allow up to 3 minutes. Keep this page open.</span>
       </div>}
       {formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red">{formError}</p>}
       {!registering && USE_MOCKS && <p className="text-xs text-navy/60">Demo mode is enabled; real API authentication is disabled.</p>}

@@ -22,7 +22,7 @@ test('persistent outage stops without background polling', async () => {
   let calls=0;
   const gate=loginReadiness(async()=>{calls++;return 'retry'},async()=>{});
   assert.equal(await gate.ready(),false);
-  assert.equal(calls,9);
+  assert.equal(calls,13);
 });
 
 test('leaving login cancels queued work even if the server then responds',async()=>{
@@ -44,7 +44,7 @@ test('only a healthy GET allows login, never retry a 401 or accept a proxy HTML 
   let status=502,body='down';
   const requests:string[]=[];
   const server=createServer((q,s)=>{
-    requests.push([q.method,q.url,q.headers.authorization,q.headers.cookie].join(' '));
+    requests.push([q.method,q.url?.split("?")[0],q.headers.authorization,q.headers.cookie].join(' '));
     s.writeHead(status);s.end(body);
   });
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -53,8 +53,34 @@ test('only a healthy GET allows login, never retry a 401 or accept a proxy HTML 
     const check=()=>checkHealth('http://127.0.0.1:'+addr.port+'/api',new AbortController().signal);
     assert.equal(await check(),'retry');
     status=401;assert.equal(await check(),'stop');
-    status=200;body='<html></html>';assert.equal(await check(),'stop');
+    status=200;body='<html></html>';assert.equal(await check(),'retry');
     body='{"status":"UP"}';assert.equal(await check(),'ready');
     assert.deepEqual(requests,Array(4).fill('GET /api/health  '));
   } finally {server.close()}
+});
+
+test('cold boot lasting 150 seconds survives the previous two-minute cutoff',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:1000});
+  let calls=0;
+  const gate=loginReadiness(async()=>{
+    calls++;
+    t.mock.timers.tick(calls===1?100000:48000);
+    return calls===1?'retry':'ready';
+  },async ms=>t.mock.timers.tick(ms));
+  assert.equal(await gate.ready(),true);
+  assert.equal(calls,2);
+});
+
+test('total timeout aborts an outstanding probe and manual retry still works',async t=>{
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:1000});
+  let first=true;
+  const gate=loginReadiness(async signal=>{
+    if(!first) return 'ready';
+    first=false;
+    return new Promise(resolve=>signal.addEventListener('abort',()=>resolve('retry')));
+  });
+  const pending=gate.ready();
+  t.mock.timers.tick(180000);
+  assert.equal(await pending,false);
+  assert.equal(await gate.ready(),true);
 });
