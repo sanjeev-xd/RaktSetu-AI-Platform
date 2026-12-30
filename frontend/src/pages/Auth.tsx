@@ -1,5 +1,7 @@
 import drop from '../assets/crimson-drop.svg';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Droplet } from 'lucide-react';
+import { checkHealth, loginReadiness } from '../services/loginReadiness';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from '../App';
 import { authService } from '../services/authService';
@@ -28,6 +30,26 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
   const [accepted, setAccepted] = useState(false);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const sessionExpired = new URLSearchParams(location.search).get('session') === 'expired';
+
+  const service = useRef<ReturnType<typeof loginReadiness> | null>(null);
+  const [connecting, setConnecting] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (!pilot || registering || USE_MOCKS) return;
+    const gate = loginReadiness(signal => checkHealth(api.defaults.baseURL!, signal));
+    service.current = gate;
+    const timer = window.setTimeout(() => setConnecting(true), 1200);
+    void gate.ready().finally(() => {
+      window.clearTimeout(timer);
+      if (service.current === gate) setConnecting(false);
+    });
+    return () => {
+      service.current = null;
+      window.clearTimeout(timer);
+      gate.dispose();
+    };
+  }, [pilot, registering]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -64,6 +86,17 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         return;
       }
 
+      const gate = service.current;
+      if (gate) {
+        setWaiting(true);
+        const ready = await gate.ready();
+        setWaiting(false);
+        if (service.current !== gate) return;
+        if (!ready) {
+          setFormError('Unable to reach the server. Your login was not sent. Check your connection and try again.');
+          return;
+        }
+      }
       const signedIn = await authService.login(email.trim(), password);
       setAppRole(signedIn.role);
       notify('Signed in');
@@ -72,6 +105,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         nav(target, { replace: true });
       } else nav('/app');
     } catch (error) {
+      service.current?.invalidate();
       setFormError(apiErrorMessage(error));
     } finally {
       setLoading(false);
@@ -123,7 +157,7 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
         <label className="text-sm">{role === 'Donor' ? 'Full name' : 'Organisation name'}<input className="inp mt-1" value={name} onChange={(event) => setName(event.target.value)} aria-invalid={!!errors.name} />{errors.name && <span role="alert" className="text-xs text-red">{errors.name}</span>}</label>
         <label className="text-sm">Phone<input className="inp mt-1" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} aria-invalid={!!errors.phone} />{errors.phone && <span role="alert" className="text-xs text-red">{errors.phone}</span>}</label>
       </>}
-      <label className="text-sm">Email<input className="inp mt-1" type="email" value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={!!errors.email} />{errors.email && <span role="alert" className="text-xs text-red">{errors.email}</span>}</label>
+      <label className="text-sm">Email<input className="inp mt-1" type="email" readOnly={waiting} value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={!!errors.email} />{errors.email && <span role="alert" className="text-xs text-red">{errors.email}</span>}</label>
       {pilot && registering && <div className="space-y-2">
         <button type="button" className="btn-s" disabled={loading || !privacyAccepted || !email.trim()}
           onClick={async () => {
@@ -140,11 +174,15 @@ export default function Auth({ mode }: { mode: 'login' | 'register' }) {
           <span role="status">Check your inbox. Your 8-digit code expires in 10 minutes. Wait a minute before resending.</span>
         </label>}
       </div>}
-      <label className="text-sm">Password<input className="inp mt-1" type="password" placeholder={registering ? "Create a password" : "Enter your password"} autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} />{errors.password && <span role="alert" className="text-xs text-red">{errors.password}</span>}</label>
+      <label className="text-sm">Password<input className="inp mt-1" type="password" readOnly={waiting} placeholder={registering ? "Create a password" : "Enter your password"} autoComplete={registering ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={!!errors.password} />{errors.password && <span role="alert" className="text-xs text-red">{errors.password}</span>}</label>
       {!registering && !USE_MOCKS && <Link className="text-sm text-red" to="/recover-account">Recover a deactivated account</Link>}
+      {!registering && (connecting || waiting) && <div role="status" className="flex items-center gap-3 rounded-xl bg-red-50 p-3 text-sm text-navy">
+        <Droplet aria-hidden className="shrink-0 animate-pulse text-red" fill="currentColor" size={22}/>
+        <span>{waiting ? 'Connecting to the server. Login will continue automatically.' : 'Getting the server ready. You can enter your details now.'} This can take a couple of minutes.</span>
+      </div>}
       {formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red">{formError}</p>}
       {!registering && USE_MOCKS && <p className="text-xs text-navy/60">Demo mode is enabled; real API authentication is disabled.</p>}
-      <button className="btn-p disabled:cursor-not-allowed disabled:opacity-60" disabled={loading}>{loading ? 'Please wait…' : registering ? 'Create account' : 'Log in'}</button>
+      <button className="btn-p disabled:cursor-not-allowed disabled:opacity-60" disabled={loading}>{waiting ? 'Connecting…' : loading ? 'Please wait…' : registering ? 'Create account' : 'Log in'}</button>
       <p className="text-sm">{registering ? <>Have an account? <Link className="text-red" to="/login">Log in</Link></> : <>New here? <Link className="text-red" to="/register">Create an account</Link></>}</p>
     </form>
   </div>;
