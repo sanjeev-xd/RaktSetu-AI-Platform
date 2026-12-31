@@ -41,7 +41,8 @@ def exercise(root, port):
         sql('SET ROLE raktsetu_schema_owner;\n' + schema + '\n' +
             grants.replace('raktsetu_persistent_app', 'raktsetu'), db)
         sql('SET ROLE raktsetu_schema_owner;\n' +
-            (ROOT/'database/pilot/direct_fulfillment.sql').read_text(encoding='utf8'), db)
+            (ROOT/'database/pilot/direct_fulfillment.sql').read_text(encoding='utf8') +
+            '\nGRANT SELECT, INSERT, UPDATE, DELETE ON public.blood_request_direct_receipts TO raktsetu;', db)
 
     work = root/'backend'
     work.mkdir()

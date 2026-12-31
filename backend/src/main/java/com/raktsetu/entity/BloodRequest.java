@@ -18,11 +18,18 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
+import jakarta.persistence.SecondaryTable;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.ConstraintMode;
+import jakarta.persistence.PrimaryKeyJoinColumn;
 
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
+@SecondaryTable(name = "blood_request_direct_receipts",
+        pkJoinColumns = @PrimaryKeyJoinColumn(name = "request_id"),
+        foreignKey = @ForeignKey(ConstraintMode.NO_CONSTRAINT))
 @Table(name = "blood_requests", indexes = {
         @Index(name = "ix_blood_requests_hospital_created", columnList = "hospital_profile_id, created_at")
 }, uniqueConstraints = @UniqueConstraint(name = "uk_blood_requests_request_code", columnNames = "request_code"))
@@ -48,8 +55,8 @@ public class BloodRequest {
     @Column(nullable = false)
     private int units;
 
-    @Column(name = "direct_received_units", nullable = false)
-    private int directReceivedUnits;
+    @Column(name = "received_units", table = "blood_request_direct_receipts")
+    private Integer directReceivedUnits;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -137,11 +144,11 @@ public class BloodRequest {
     public BloodGroup getBloodGroup() { return bloodGroup; }
     public BloodRequestComponent getComponent() { return component; }
     public int getUnits() { return units; }
-    public int getDirectReceivedUnits() { return directReceivedUnits; }
-    public int getRemainingUnits() { return units - directReceivedUnits; }
+    public int getDirectReceivedUnits() { return directReceivedUnits == null ? 0 : directReceivedUnits; }
+    public int getRemainingUnits() { return units - getDirectReceivedUnits(); }
 
     public void recordDirectReceipt(int totalReceivedUnits) {
-        if (status != BloodRequestStatus.CREATED || totalReceivedUnits < directReceivedUnits
+        if (status != BloodRequestStatus.CREATED || totalReceivedUnits < getDirectReceivedUnits()
                 || totalReceivedUnits > units) {
             throw new IllegalArgumentException("Invalid direct receipt total");
         }

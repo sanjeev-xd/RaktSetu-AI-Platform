@@ -42,7 +42,8 @@ def exercise(root, port, workflows=False):
     sql(plan,MIG)
     sql(plan,MIG,expected='P0001')
     sql(generate(True),MIG)
-    sql((HERE/'direct_fulfillment.sql').read_text(),MIG)
+    sql((HERE/'direct_fulfillment.sql').read_text())
+    sql("GRANT SELECT, INSERT, UPDATE, DELETE ON public.blood_request_direct_receipts TO raktsetu_pilot_app;")
     otp=(HERE/'signup_codes.sql').read_text()
     sql(otp,APP,expected='P0001')
     # Rehearse a schema owner with no membership in the migration role.

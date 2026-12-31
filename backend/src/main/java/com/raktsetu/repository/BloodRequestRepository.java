@@ -37,7 +37,7 @@ public interface BloodRequestRepository extends JpaRepository<BloodRequest, UUID
     Optional<BloodRequest> findForUpdateById(@Param("requestId") UUID requestId);
     @Query("""
             select new com.raktsetu.dto.request.BloodRequestHistoryResponse(
-                r.requestCode, r.bloodGroup, r.component, r.units, r.directReceivedUnits, r.urgency, r.status,
+                r.requestCode, r.bloodGroup, r.component, r.units, coalesce(r.directReceivedUnits, 0), r.urgency, r.status,
                 r.hospitalName, r.city, r.createdAt)
             from BloodRequest r where r.hospitalProfile.id = :hospitalProfileId order by r.createdAt desc
             """)
