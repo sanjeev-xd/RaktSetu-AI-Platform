@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -40,7 +41,8 @@ public class BloodBankRequestAssignmentController {
 
     @PostMapping("/{assignmentId}/release")
     public com.raktsetu.dto.request.BloodBankReleaseResponse confirmRelease(
-            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID assignmentId) {
-        return assignmentService.confirmRelease(jwt.getSubject(), assignmentId);
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID assignmentId,
+            @RequestParam(required = false) Integer expectedUnits) {
+        return assignmentService.confirmRelease(jwt.getSubject(), assignmentId, expectedUnits);
     }
 }

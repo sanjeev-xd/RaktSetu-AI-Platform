@@ -61,6 +61,14 @@ public class RequestController {
         return bloodRequestService.cancel(jwt.getSubject(), requestCode);
     }
 
+    public record DirectReceipt(@jakarta.validation.constraints.NotNull Integer totalReceivedUnits) {}
+
+    @PatchMapping("/{requestCode}/direct-fulfillment")
+    public BloodRequestResponse confirmDirectFulfillment(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable String requestCode, @Valid @RequestBody DirectReceipt receipt) {
+        return bloodRequestService.confirmDirectFulfillment(jwt.getSubject(), requestCode, receipt.totalReceivedUnits());
+    }
+
     @GetMapping("/{requestCode}/bank-assignments")
     public List<HospitalBankAssignmentResponse> listBankAssignments(@AuthenticationPrincipal Jwt jwt,
                                                                     @PathVariable String requestCode) {

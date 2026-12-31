@@ -12,6 +12,7 @@ public record BloodRequestResponse(
         BloodGroup group,
         BloodRequestComponent component,
         int units,
+        int directReceivedUnits,
         BloodRequestUrgency urgency,
         String hospital,
         String city,

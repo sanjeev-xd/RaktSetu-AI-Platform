@@ -40,7 +40,7 @@ export function toBackendRequest(request: Omit<BloodRequest, 'id'>) {
 }
 
 export function fromBackendRequest(response: {
-  id: string; group: BackendBloodGroup; component: BackendComponent; units: number;
+  id: string; group: BackendBloodGroup; component: BackendComponent; units: number; directReceivedUnits?: number;
   urgency: BackendUrgency; hospital: string; city: string; status?: string; createdAt?: string; updatedAt?: string;
 }): BloodRequest {
   return {
@@ -48,6 +48,7 @@ export function fromBackendRequest(response: {
     group: groupToFrontend[response.group],
     component: componentToFrontend[response.component],
     units: response.units,
+    ...(response.directReceivedUnits === undefined ? {} : { directReceivedUnits: response.directReceivedUnits }),
     urgency: urgencyToFrontend[response.urgency],
     hospital: response.hospital,
     city: response.city,
@@ -58,7 +59,7 @@ export function fromBackendRequest(response: {
 }
 
 export function fromBackendHistoryItem(response: {
-  requestCode: string; group: BackendBloodGroup; component: BackendComponent; units: number;
+  requestCode: string; group: BackendBloodGroup; component: BackendComponent; units: number; directReceivedUnits?: number;
   urgency: BackendUrgency; hospital: string; city: string; status: string; createdAt: string;
 }): BloodRequest {
   return fromBackendRequest({ ...response, id: response.requestCode, updatedAt: response.createdAt });

@@ -204,7 +204,7 @@ abstract class PilotWorkflowScenarios {
         approvedBank();
     }
 
-    private User enroll(int n, UserRole role) {
+    User enroll(int n, UserRole role) {
         var r=account(n,role);
         service.redeem(issue(r).code(),r,true,PilotInvitationService.NOTICE);
         return users.findByEmail(r.email()).orElseThrow();
@@ -224,7 +224,7 @@ abstract class PilotWorkflowScenarios {
                 () -> context.getBean(AiModelRegistryService.class).activate(id, ADMIN_EMAIL));
     }
 
-    private String authorization(User user) {
+    String authorization(User user) {
         var auth=login.login(new LoginRequest(user.getEmail(),PASSWORD));
         return "Bearer "+context.getBean(com.raktsetu.security.JwtService.class)
                 .createAccessToken(auth.user(),auth.version());

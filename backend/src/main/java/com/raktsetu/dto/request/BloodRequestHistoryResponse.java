@@ -12,6 +12,7 @@ public record BloodRequestHistoryResponse(
         BloodGroup group,
         BloodRequestComponent component,
         int units,
+        int directReceivedUnits,
         BloodRequestUrgency urgency,
         BloodRequestStatus status,
         String hospital,

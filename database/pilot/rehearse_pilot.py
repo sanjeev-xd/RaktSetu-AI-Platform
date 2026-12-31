@@ -42,6 +42,7 @@ def exercise(root, port, workflows=False):
     sql(plan,MIG)
     sql(plan,MIG,expected='P0001')
     sql(generate(True),MIG)
+    sql((HERE/'direct_fulfillment.sql').read_text(),MIG)
     otp=(HERE/'signup_codes.sql').read_text()
     sql(otp,APP,expected='P0001')
     # Rehearse a schema owner with no membership in the migration role.
@@ -100,7 +101,7 @@ def exercise(root, port, workflows=False):
         backend=HERE.parents[1]/'backend'
         subprocess.run([backend/'mvnw.cmd','-o','-Dtest=PilotPostgresIT','test'],
                        cwd=backend,env=lab,check=True,timeout=480)
-        require(sql("SELECT count(*) FROM pilot_meta.privacy_receipt;")=='4','account consent receipts')
+        require(sql("SELECT count(*) FROM pilot_meta.privacy_receipt;")=='5','account consent receipts')
 
 
 if __name__=='__main__':

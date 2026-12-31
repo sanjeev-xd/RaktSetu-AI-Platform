@@ -79,7 +79,7 @@ public class BloodBankInventoryService {
         if (request.getStatus() != BloodRequestStatus.CREATED) {
             return List.of();
         }
-        return matches(request.getBloodGroup(), request.getComponent(), request.getUnits(), request.getCity(),
+        return matches(request.getBloodGroup(), request.getComponent(), request.getRemainingUnits(), request.getCity(),
                 request.getLatitude(), request.getLongitude());
     }
 

@@ -40,6 +40,8 @@ def exercise(root, port):
         sql(f'CREATE DATABASE {db} OWNER raktsetu_schema_owner;')
         sql('SET ROLE raktsetu_schema_owner;\n' + schema + '\n' +
             grants.replace('raktsetu_persistent_app', 'raktsetu'), db)
+        sql('SET ROLE raktsetu_schema_owner;\n' +
+            (ROOT/'database/pilot/direct_fulfillment.sql').read_text(encoding='utf8'), db)
 
     work = root/'backend'
     work.mkdir()

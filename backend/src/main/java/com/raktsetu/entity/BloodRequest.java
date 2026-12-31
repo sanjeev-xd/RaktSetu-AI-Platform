@@ -48,6 +48,9 @@ public class BloodRequest {
     @Column(nullable = false)
     private int units;
 
+    @Column(name = "direct_received_units", nullable = false)
+    private int directReceivedUnits;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private BloodRequestUrgency urgency;
@@ -134,6 +137,16 @@ public class BloodRequest {
     public BloodGroup getBloodGroup() { return bloodGroup; }
     public BloodRequestComponent getComponent() { return component; }
     public int getUnits() { return units; }
+    public int getDirectReceivedUnits() { return directReceivedUnits; }
+    public int getRemainingUnits() { return units - directReceivedUnits; }
+
+    public void recordDirectReceipt(int totalReceivedUnits) {
+        if (status != BloodRequestStatus.CREATED || totalReceivedUnits < directReceivedUnits
+                || totalReceivedUnits > units) {
+            throw new IllegalArgumentException("Invalid direct receipt total");
+        }
+        directReceivedUnits = totalReceivedUnits;
+    }
     public BloodRequestUrgency getUrgency() { return urgency; }
     public String getHospitalName() { return hospitalName; }
     public String getCity() { return city; }

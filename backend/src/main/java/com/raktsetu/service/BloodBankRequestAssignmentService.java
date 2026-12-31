@@ -203,6 +203,11 @@ public class BloodBankRequestAssignmentService {
 
     @Transactional
     public com.raktsetu.dto.request.BloodBankReleaseResponse confirmRelease(String email, UUID assignmentId) {
+        return confirmRelease(email, assignmentId, null);
+    }
+
+    @Transactional
+    public com.raktsetu.dto.request.BloodBankReleaseResponse confirmRelease(String email, UUID assignmentId, Integer expectedUnits) {
         BloodBankProfile bank = requireVerifiedBankOwner(email);
         var reference = assignmentRepository.findReferenceForBank(assignmentId, bank.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Assignment not found"));
@@ -234,16 +239,21 @@ public class BloodBankRequestAssignmentService {
         List<BloodBankInventory> batches = inventoryRepository.findEligibleBatchesForReleaseForUpdate(
                 bank.getId(), request.getComponent(), compatibleGroups, validOn);
         long eligibleUnits = batches.stream().mapToLong(BloodBankInventory::getAvailableUnits).sum();
-        if (eligibleUnits < request.getUnits()) {
+        int releaseUnits = request.getRemainingUnits();
+        if (expectedUnits == null ? request.getDirectReceivedUnits() > 0 : expectedUnits != releaseUnits) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Remaining units changed. Refresh the assignment before confirming release.");
+        }
+        if (eligibleUnits < releaseUnits) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "The blood bank no longer has enough unexpired compatible inventory to fulfil this request");
         }
 
         Instant now = Instant.now();
         BloodRequestRelease release = releaseRepository.insert(new BloodRequestRelease(
-                selected, bank.getUser(), request.getUnits(), now));
+                selected, bank.getUser(), releaseUnits, now));
         List<com.raktsetu.dto.request.BloodBankReleaseLineResponse> responseLines = new java.util.ArrayList<>();
-        int remaining = request.getUnits();
+        int remaining = releaseUnits;
         for (BloodBankInventory batch : batches) {
             if (remaining == 0) break;
             int released = Math.min(remaining, batch.getAvailableUnits());
@@ -265,9 +275,24 @@ public class BloodBankRequestAssignmentService {
                 BloodBankRequestAssignmentEventType.FULFILLED, BloodBankRequestAssignmentStatus.ACCEPTED,
                 BloodBankRequestAssignmentStatus.FULFILLED, AssignmentActorType.BLOOD_BANK, bank.getUser()));
 
+        closeOutstandingForFulfillment(request, assignmentId, now, AssignmentActorType.BLOOD_BANK, bank.getUser());
+
+        request.fulfill(now);
+        requestRepository.saveAndFlush(request);
+        return new com.raktsetu.dto.request.BloodBankReleaseResponse(release.getReleaseId(),
+                request.getRequestCode(), assignmentId, releaseUnits, now, responseLines);
+    }
+
+    public void closeOutstandingForDirectFulfillment(BloodRequest request, Instant now) {
+        closeOutstandingForFulfillment(request, null, now, AssignmentActorType.HOSPITAL,
+                request.getHospitalProfile().getUser());
+    }
+
+    private void closeOutstandingForFulfillment(BloodRequest request, UUID releasedAssignmentId,
+            Instant now, AssignmentActorType actorType, User actor) {
         for (BloodBankRequestAssignment other : assignmentRepository
                 .findAllByBloodRequest_IdOrderByCreatedAtAsc(request.getId())) {
-            if (other.getAssignmentId().equals(assignmentId)) continue;
+            if (other.getAssignmentId().equals(releasedAssignmentId)) continue;
             BloodBankRequestAssignmentStatus from = other.getStatus();
             if (from != BloodBankRequestAssignmentStatus.PENDING && from != BloodBankRequestAssignmentStatus.ACCEPTED) continue;
             int closed = assignmentRepository.closeForCancellation(other.getAssignmentId(), from,
@@ -280,14 +305,9 @@ public class BloodBankRequestAssignmentService {
             eventRepository.insert(new BloodBankRequestAssignmentEvent(other,
                     "assignment-closed-fulfilled:" + other.getAssignmentId() + ":" + (other.getVersion() + 1),
                     BloodBankRequestAssignmentEventType.CLOSED_FULFILLED, from,
-                    BloodBankRequestAssignmentStatus.CLOSED_FULFILLED, AssignmentActorType.BLOOD_BANK,
-                    bank.getUser()));
+                    BloodBankRequestAssignmentStatus.CLOSED_FULFILLED, actorType, actor));
         }
 
-        request.fulfill(now);
-        requestRepository.saveAndFlush(request);
-        return new com.raktsetu.dto.request.BloodBankReleaseResponse(release.getReleaseId(),
-                request.getRequestCode(), assignmentId, request.getUnits(), now, responseLines);
     }
 
     @Transactional(readOnly = true)
@@ -327,6 +347,11 @@ public class BloodBankRequestAssignmentService {
         }
     }
 
+    private int outstandingUnits(BloodBankRequestAssignment assignment) {
+        var request = assignment.getBloodRequest();
+        return request.getStatus() == BloodRequestStatus.CREATED ? request.getRemainingUnits() : request.getUnits();
+    }
+
     Map<UUID, User> lockRequestAccounts(UUID requestId) {
         var ids = new java.util.ArrayList<>(assignmentRepository.findBankAccountIds(requestId));
         ids.add(hospitalAccount(requestId));
@@ -358,7 +383,7 @@ public class BloodBankRequestAssignmentService {
         return new BloodBankRequestAssignmentResponse(assignment.getAssignmentId(),
                 assignment.getBloodRequest().getRequestCode(), assignment.getBloodRequest().getHospitalName(),
                 assignment.getBloodRequest().getCity(), assignment.getBloodRequest().getBloodGroup(),
-                assignment.getBloodRequest().getComponent(), assignment.getBloodRequest().getUnits(),
+                assignment.getBloodRequest().getComponent(), outstandingUnits(assignment),
                 assignment.getBloodRequest().getUrgency(), assignment.getStatus(), assignment.getCreatedAt(),
                 assignment.getRespondedAt(), assignment.getClosedAt(), assignment.getFulfilledAt());
     }
@@ -370,7 +395,7 @@ public class BloodBankRequestAssignmentService {
         return new BloodBankRequestAssignmentResponse(assignment.getAssignmentId(),
                 assignment.getBloodRequest().getRequestCode(), assignment.getBloodRequest().getHospitalName(),
                 assignment.getBloodRequest().getCity(), assignment.getBloodRequest().getBloodGroup(),
-                assignment.getBloodRequest().getComponent(), assignment.getBloodRequest().getUnits(),
+                assignment.getBloodRequest().getComponent(), outstandingUnits(assignment),
                 assignment.getBloodRequest().getUrgency(), status, assignment.getCreatedAt(), respondedAt,
                 closedAt, fulfilledAt);
     }

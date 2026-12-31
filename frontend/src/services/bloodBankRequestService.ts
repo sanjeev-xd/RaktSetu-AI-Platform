@@ -80,9 +80,11 @@ export function createBloodBankRequestService(client: Pick<AxiosInstance, 'get' 
         { decision },
       )).data,
 
-    confirmRelease: async (assignmentId: string): Promise<BloodBankReleaseResponse> =>
+    confirmRelease: async (assignmentId: string, expectedUnits?: number): Promise<BloodBankReleaseResponse> =>
       (await client.post<BloodBankReleaseResponse>(
         `/blood-banks/me/requests/${encodeURIComponent(assignmentId)}/release`,
+        undefined,
+        expectedUnits === undefined ? undefined : { params: { expectedUnits } },
       )).data,
 
     listReleaseHistoryForBank: async (): Promise<BloodBankReleaseHistory[]> =>

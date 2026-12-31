@@ -140,6 +140,36 @@ public class BloodRequestService {
 
     @Transactional
     public BloodRequestResponse cancel(String email, String requestCode) {
+        var request = lockOwnedRequest(email, requestCode);
+        if (request.getStatus() != BloodRequestStatus.CREATED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only a created request can be cancelled");
+        }
+        if (assignmentService != null) assignmentService.closeOutstandingForCancellation(request);
+        request.cancel();
+        return toResponse(requestRepository.saveAndFlush(request));
+    }
+
+    @Transactional
+    public BloodRequestResponse confirmDirectFulfillment(String email, String requestCode, int totalReceivedUnits) {
+        hospitalProfileService.requireVerifiedHospitalProfileForRequest(email.trim().toLowerCase(Locale.ROOT));
+        var request = lockOwnedRequest(email, requestCode);
+        if (totalReceivedUnits < 1 || totalReceivedUnits > request.getUnits()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a total within the requested units");
+        }
+        if (request.getDirectReceivedUnits() == totalReceivedUnits) return toResponse(request);
+        if (request.getStatus() != BloodRequestStatus.CREATED || totalReceivedUnits < request.getDirectReceivedUnits()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Request or received quantity changed. Refresh and try again.");
+        }
+        request.recordDirectReceipt(totalReceivedUnits);
+        if (request.getRemainingUnits() == 0) {
+            var now = java.time.Instant.now();
+            assignmentService.closeOutstandingForDirectFulfillment(request, now);
+            request.fulfill(now);
+        }
+        return toResponse(requestRepository.saveAndFlush(request));
+    }
+
+    private com.raktsetu.entity.BloodRequest lockOwnedRequest(String email, String requestCode) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         if (assignmentService != null) {
             UUID requestId = requestRepository.findOwnedRequestId(requestCode, normalizedEmail)
@@ -149,17 +179,8 @@ public class BloodRequestService {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "An enabled hospital account is required");
             }
         }
-        com.raktsetu.entity.BloodRequest request = requestRepository
-                .findForUpdateByRequestCodeAndHospitalProfile_User_Email(requestCode, normalizedEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Blood request not found"));
-        if (request.getStatus() != BloodRequestStatus.CREATED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Only a created request can be cancelled");
-        }
-        if (assignmentService != null) assignmentService.closeOutstandingForCancellation(request);
-        request.cancel();
-        return toResponse(requestRepository.saveAndFlush(request));
+        return requestRepository.findForUpdateByRequestCodeAndHospitalProfile_User_Email(requestCode, normalizedEmail)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Blood request not found"));
     }
 
     private void validateHospitalSnapshot(BloodRequest request, HospitalProfile hospital) {
@@ -195,7 +216,7 @@ public class BloodRequestService {
 
     private BloodRequestResponse toResponse(com.raktsetu.entity.BloodRequest request) {
         return new BloodRequestResponse(request.getRequestCode(), request.getBloodGroup(), request.getComponent(),
-                request.getUnits(), request.getUrgency(), request.getHospitalName(), request.getCity(),
+                request.getUnits(), request.getDirectReceivedUnits(), request.getUrgency(), request.getHospitalName(), request.getCity(),
                 request.getStatus(), request.getCreatedAt(), request.getUpdatedAt());
     }
 

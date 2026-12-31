@@ -35,7 +35,7 @@ export function BankRequests(){
     const target=releaseTarget;
     releaseInFlight.current=true;setBusy(target.assignmentId);setError('');setSuccess('');
     try{
-      const released=await bloodBankRequestService.confirmRelease(target.assignmentId);
+      const released=await bloodBankRequestService.confirmRelease(target.assignmentId, target.units);
       setReleaseTarget(null);
       const [assignmentRefresh,inventoryRefresh]=await Promise.allSettled([
         bloodBankRequestService.listForBank(),inventoryService.listMine(),
@@ -81,12 +81,69 @@ export function StockAlerts(){return USE_MOCKS?<MockStockAlerts/>:<RealStockAler
 function MockStockAlerts(){const {inventory}=useStore(),a=Object.entries(inventory).filter(([,s])=>s.rbc<THRESHOLD);
 return <div className="max-w-xl"><h1 className="mb-4 text-3xl font-semibold">Stock alerts</h1>{!a.length?<EmptyState title="No low-stock alerts" body="All groups are above their minimum threshold."/>:<ul className="space-y-3">{a.map(([g,s])=>{const c=status(s.rbc)==='CRITICAL';return <li key={g} className={`card ${c?'border-red/40':'border-amber-300'}`}><p className="font-medium">{c?'🔴 Critical stock alert':'🟠 Low stock alert'}</p><p className="text-sm">{g} RBC inventory is {c?'below the critical level':'approaching the minimum threshold'}. Current {s.rbc} units · minimum {THRESHOLD}.</p></li>})}</ul>}</div>}
 function RealStockAlerts(){const [items,setItems]=useState<InventoryItem[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');useEffect(()=>{inventoryService.listMine().then(setItems).catch(e=>setError(apiErrorMessage(e))).finally(()=>setLoading(false))},[]);const rows=items.filter(x=>x.availableUnits<THRESHOLD&&new Date(`${x.expiryDate}T23:59:59`)>=new Date());return <div className="max-w-xl"><h1 className="mb-4 text-3xl font-semibold">Stock alerts</h1>{error&&<p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red">{error}</p>}{loading?<div className="card" aria-busy><LoadingSkeleton n={3}/><p className="text-sm text-navy/60">Loading saved inventory…</p></div>:!rows.length?<EmptyState title="No low-stock batches" body="No unexpired inventory batch is currently below the 20 unit alert threshold."/>:<ul className="space-y-3">{rows.map(item=><li key={item.id} className={`card ${item.availableUnits<10?'border-red/40':'border-amber-300'}`}><p className="font-medium">{item.availableUnits<10?'🔴 Critical stock alert':'🟠 Low stock alert'}</p><p className="text-sm">{item.bloodGroup} {item.component} has {item.availableUnits} units · expires {item.expiryDate} · alert threshold {THRESHOLD}.</p></li>)}</ul>}</div>}
+function DirectFulfillment({request, refresh}: {
+  request: BloodRequest;
+  refresh: () => Promise<unknown>;
+}) {
+  const received = request.directReceivedUnits ?? 0;
+  const [open, setOpen] = useState(false);
+  const [total, setTotal] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const units = Number(total);
+  const valid = Number.isInteger(units) && units > received && units <= request.units;
+
+  async function confirm() {
+    setBusy(true);
+    setError('');
+    try {
+      await requestService.confirmDirectFulfillment(request.id, units);
+    } catch (failure) {
+      setError(apiErrorMessage(failure));
+      setBusy(false);
+      return;
+    }
+    setOpen(false);
+    setBusy(false);
+    try {
+      await refresh();
+    } catch {
+      setError('Receipt saved. Refresh Request Status to see the updated total.');
+    }
+  }
+
+  return <div className="card mt-4">
+    <p className="text-sm">Directly received: {received} of {request.units} requested units</p>
+    <button type="button" className="btn-s mt-3" onClick={() => {
+      setTotal('');
+      setError('');
+      setOpen(true);
+    }}>Confirm direct fulfillment</button>
+    {error && !open && <p role="alert" className="mt-2 text-sm text-red">{error}</p>}
+    {open && <Modal open title="Confirm direct fulfillment" onClose={() => { if (!busy) setOpen(false); }}>
+      <p className="mb-3 text-sm">Enter the total units the hospital has actually received directly for {request.id}, including any already recorded. The request closes once all {request.units} units are confirmed.</p>
+      <label className="block text-sm">Total units received
+        <input className="inp mt-1" type="number" min={received + 1} max={request.units}
+          step={1} value={total} disabled={busy} onChange={event => setTotal(event.target.value)} />
+      </label>
+      {error && <p role="alert" className="mt-2 text-sm text-red">{error}</p>}
+      <div className="mt-4 flex gap-2">
+        <button type="button" className="btn-s" disabled={busy} onClick={() => setOpen(false)}>Back</button>
+        <button type="button" className="btn-p" disabled={!valid || busy} onClick={() => void confirm()}>
+          {busy ? 'Saving…' : 'Confirm received units'}
+        </button>
+      </div>
+    </Modal>}
+  </div>;
+}
+
 export function RequestStatus(){const {request,flow,requestsLoading,requestsError,refreshRequests,matches,matchesLoading,matchesError,refreshMatches}=useStore();
 const status = request?.status?.toUpperCase();
 const closedMessage = status === 'FULFILLED' ? 'This blood request has been fulfilled.'
   : status === 'CANCELLED' ? 'This blood request has been cancelled.' : null;
 if(!USE_MOCKS){if(requestsLoading)return <div className="card" aria-busy="true"><LoadingSkeleton n={1}/><p className="text-sm text-navy/60">Loading saved request status…</p></div>;if(requestsError)return <div className="max-w-2xl"><h1 className="mb-3 text-3xl font-semibold">Request status</h1><p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red">{requestsError}</p><button className="btn-p" onClick={()=>void refreshRequests().catch(()=>undefined)}>Retry</button></div>;if(!request)return <EmptyState title="No saved request" body="Requests created by this hospital will appear here after they are saved."/>;return <div className="max-w-2xl"><div className="mb-4 flex items-center justify-between"><h1 className="text-3xl font-semibold">Request status</h1><button className="btn-s" disabled={requestsLoading} onClick={()=>void refreshRequests().catch(()=>undefined)}>Refresh</button></div><div className="card"><p className="font-medium">{request.id} · {request.status??'CREATED'}</p><p className="mt-2">{request.group} · {request.component} · {request.units} units · {request.urgency}</p><p className="mt-1 text-sm text-navy/60">{request.hospital} · {request.city}</p><p className="mt-3 text-xs text-navy/60">Created {request.createdAt?new Date(request.createdAt).toLocaleString():'time unavailable'}</p></div>
 {closedMessage ? <p className="card mt-4" role="status">{closedMessage}</p> : <>
+{status === 'CREATED' && <DirectFulfillment key={request.id} request={request} refresh={refreshRequests} />}
 <div className="mt-4 flex items-center justify-between"><h2 className="text-xl font-medium">Verified blood bank matches</h2><button className="btn-s" disabled={matchesLoading} onClick={()=>void refreshMatches(request.id)}>Refresh matches</button></div><p className="mb-3 text-xs text-navy/60">Availability is indicative only. Matches never reserve or deduct stock; final compatibility and issue decisions belong to qualified blood-bank staff.</p>{matchesError&&<p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red">{matchesError}</p>}{matchesLoading?<div className="card" aria-busy><LoadingSkeleton n={2}/><p className="text-sm text-navy/60">Checking verified bank inventory…</p></div>:!matches.length?<EmptyState title="No compatible inventory found" body="No verified bank has unexpired matching stock for this request in the hospital city."/>:<ul className="space-y-3">{matches.map((match,index)=><li className="card" key={`${match.bloodBankProfileId}-${match.bloodGroup}-${index}`}><div className="flex items-start justify-between gap-2"><div><p className="font-medium">{match.name}</p><p className="text-sm text-navy/60">{match.city} · {match.bloodGroup} {match.component} · nearest expiry {match.nearestExpiryDate}</p></div><StatusBadge s={match.canFulfill?'Available':'Partial'}/></div><p className="mt-2 text-sm">{match.availableUnits} compatible units · {match.canFulfill?'can fulfill':'cannot fully fulfill'} {match.requestedUnits} requested</p>{match.distanceKm>0&&<p className="text-xs text-navy/60">Approximately {match.distanceKm} km from hospital</p>}</li>)}</ul>}
 </>}</div>};
 if(!request)return <EmptyState title="No active request" body="Create a request to track its progress."/>;
