@@ -42,6 +42,11 @@ def exercise(root, port, workflows=False):
     sql(plan,MIG)
     sql(plan,MIG,expected='P0001')
     sql(generate(True),MIG)
+    otp=(HERE/'signup_codes.sql').read_text()
+    sql(otp,MIG)
+    require(sql("SELECT count(*) FROM pilot_meta.signup_codes;",APP)=='250','OTP capacity')
+    sql("DELETE FROM pilot_meta.signup_codes;",APP,expected='42501')
+    sql(otp,MIG,expected='42P07')
     bootstrap=(HERE/'bootstrap.sql').read_text()
     fixture={'PILOT_ADMIN_EMAIL':'operator@example.test','PILOT_ADMIN_PHONE':'+15550101111',
              'PILOT_ADMIN_BCRYPT':'$2a$12$'+'x'*53}

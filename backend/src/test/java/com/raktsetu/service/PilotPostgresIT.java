@@ -17,6 +17,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("pilot")
 @AutoConfigureMockMvc
 class PilotPostgresIT extends PilotWorkflowScenarios {
+    @org.springframework.beans.factory.annotation.Autowired SignupCodes codes;
+
+    @Test void otpSingleUseUnderRuntimeRole() throws Exception {
+        var now = java.time.Instant.now();
+        String mail="otp@example.test";
+        String code=codes.reserve(mail,now);
+        assertFalse(codes.consume(mail,"00000000",now));
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var one=pool.submit(()->codes.consume(mail,code,now));
+            var two=pool.submit(()->codes.consume(mail,code,now));
+            assertNotEquals(one.get(),two.get());
+        }
+        assertFalse(codes.consume(mail,code,now));
+    }
     @DynamicPropertySource
     static void isolated(DynamicPropertyRegistry properties) {
         int port = Integer.parseInt(System.getenv("PILOT_LAB_PORT"));

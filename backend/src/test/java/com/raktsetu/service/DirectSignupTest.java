@@ -29,7 +29,7 @@ class DirectSignupTest {
     }
 
     @Test void signup() throws Exception {
-        db.execute("CREATE SCHEMA pilot_meta");
+        SignupCodesTest.schema(db);
         db.execute("CREATE TABLE pilot_meta.privacy_receipt(user_id uuid primary key, notice_version text)");
         for (String role : new String[]{"ADMIN","DONOR","HOSPITAL","BLOOD_BANK"}) {
             String email=role.toLowerCase(java.util.Locale.ROOT)+"@example.test";
@@ -41,6 +41,12 @@ class DirectSignupTest {
                 """.formatted(role,email,role.length()%10,code);
             http.perform(post("/api/auth/register").contentType("application/json").content(body.replace(code,"00000000")))
                 .andExpect(status().isBadRequest());
+            if (!role.equals("ADMIN")) {
+                // A rejected HTTP request must not roll back the failed attempt.
+                assertEquals(1, db.queryForObject(
+                        "SELECT count(*) FROM pilot_meta.signup_codes WHERE attempts=1 AND code_tag IS NOT NULL",
+                        Integer.class));
+            }
             http.perform(post("/api/auth/register").contentType("application/json").content(body))
                 .andExpect(role.equals("ADMIN")?status().isBadRequest():status().isCreated());
             http.perform(post("/api/auth/register").contentType("application/json").content(body))

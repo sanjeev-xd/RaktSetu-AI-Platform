@@ -31,9 +31,12 @@ public class PilotInvitationService {
     private final JdbcTemplate db;
     private final UserRepository users;
     private final PasswordEncoder passwords;
+    private final org.springframework.transaction.support.TransactionTemplate registration;
     private final SecureRandom random = new SecureRandom();
 
-    public PilotInvitationService(JdbcTemplate db, UserRepository users, PasswordEncoder passwords) {
+    public PilotInvitationService(JdbcTemplate db, UserRepository users, PasswordEncoder passwords,
+                                  org.springframework.transaction.PlatformTransactionManager manager) {
+        this.registration = new org.springframework.transaction.support.TransactionTemplate(manager);
         this.db = db;
         this.users = users;
         this.passwords = passwords;
@@ -118,7 +121,8 @@ public class PilotInvitationService {
         saveAccount(request,address,digest);
     }
 
-    @Transactional
+    // Commit attempt counts and one-time consumption even when registration fails.
+    // Keep the account and its privacy receipt in a single separate transaction.
     public void direct(RegistrationRequest request, String code, SignupCodes codes) {
         String address=email(request.email());
         if (request.role()==null || request.role()==UserRole.ADMIN || request.name().strip().length()<2
@@ -126,7 +130,7 @@ public class PilotInvitationService {
                 || request.password().getBytes(StandardCharsets.UTF_8).length>72
                 || !codes.consume(address,code,Instant.now()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid account details or expired code");
-        saveAccount(request,address,null);
+        registration.executeWithoutResult(status -> saveAccount(request,address,null));
     }
 
     private void saveAccount(RegistrationRequest request,String address,String digest) {
