@@ -4,7 +4,7 @@ import { Droplet } from 'lucide-react';
 import axios from 'axios';
 import { checkHealth, loginReadiness, confirmLoginReady, wakeViaSite } from '../services/loginReadiness';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Logo } from '../App';
+import { Logo } from '../components/Logo';
 import { authService } from '../services/authService';
 import { apiErrorMessage } from '../services/apiErrors';
 import { api, USE_MOCKS } from '../services/api';
