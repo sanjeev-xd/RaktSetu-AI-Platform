@@ -1,16 +1,38 @@
--- Additive upgrade after the base pilot installation. Run as the migrator
--- or a database operator authorized to SET ROLE to the existing migrator.
+-- Additive upgrade after the base pilot installation. Prefer the migrator.
+-- A closed migrator login does not need to be reopened on Neon.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
-SET LOCAL ROLE raktsetu_pilot_migrator;
+SET LOCAL search_path = pg_catalog;
 DO $guard$
 BEGIN
   IF current_database() <> 'raktsetu_pilot'
+     OR current_user = 'raktsetu_pilot_app'
      OR NOT EXISTS (SELECT FROM pg_database WHERE datname=current_database()
          AND shobj_description(oid,'pg_database')='raktsetu:controlled-pilot:v1')
-     OR NOT EXISTS (SELECT FROM pilot_meta.installation WHERE singleton)
      OR has_schema_privilege('raktsetu_pilot_app','pilot_meta','CREATE') THEN
     RAISE EXCEPTION 'Invalid pilot database or role';
+  END IF;
+  IF pg_has_role(current_user,'raktsetu_pilot_migrator','SET') THEN
+    SET LOCAL ROLE raktsetu_pilot_migrator;
+    IF NOT EXISTS (SELECT FROM pilot_meta.installation WHERE singleton) THEN
+      RAISE EXCEPTION 'Missing pilot installation';
+    END IF;
+  ELSE
+    -- The original owner can create in its own schema but may not read the
+    -- migrator's installation record. Verify installation via catalog metadata.
+    IF current_user <> 'neondb_owner'
+       OR NOT EXISTS (SELECT FROM pg_database WHERE datname=current_database()
+                      AND datdba=current_user::regrole)
+       OR NOT EXISTS (SELECT FROM pg_namespace WHERE nspname='pilot_meta'
+                      AND nspowner=current_user::regrole)
+       OR (SELECT count(*) FROM pg_class WHERE relkind='r'
+           AND relowner='raktsetu_pilot_migrator'::regrole AND oid IN (
+               'pilot_meta.installation'::regclass, 'pilot_meta.privacy_receipt'::regclass,
+               'public.account_security_state'::regclass, 'public.users'::regclass)) <> 4
+       OR NOT EXISTS (SELECT FROM pg_trigger WHERE tgrelid='public.users'::regclass
+                      AND tgname='pilot_identity' AND tgenabled='O') THEN
+      RAISE EXCEPTION 'Pilot ownership or installation check failed';
+    END IF;
   END IF;
 END $guard$;
 

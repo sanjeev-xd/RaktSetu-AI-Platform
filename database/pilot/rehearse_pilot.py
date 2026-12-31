@@ -43,6 +43,22 @@ def exercise(root, port, workflows=False):
     sql(plan,MIG,expected='P0001')
     sql(generate(True),MIG)
     otp=(HERE/'signup_codes.sql').read_text()
+    sql(otp,APP,expected='P0001')
+    # Rehearse a schema owner with no membership in the migration role.
+    # Roll back the disposable ownership fixture and new table together.
+    owner_lab = """CREATE ROLE neondb_owner NOLOGIN;
+        ALTER DATABASE raktsetu_pilot OWNER TO neondb_owner;
+        ALTER SCHEMA pilot_meta OWNER TO neondb_owner;
+        SET LOCAL ROLE neondb_owner;
+    """
+    owner_check = """SELECT current_user, count(*),
+        has_column_privilege('raktsetu_pilot_app','pilot_meta.signup_codes','attempts','UPDATE'),
+        has_table_privilege('raktsetu_pilot_app','pilot_meta.signup_codes','DELETE')
+        FROM pilot_meta.signup_codes;
+        ROLLBACK;"""
+    trial = otp.replace('BEGIN;', 'BEGIN;\n' + owner_lab, 1).replace('COMMIT;', owner_check)
+    require(sql(trial)=='neondb_owner|250|t|f','owner-only OTP installation')
+    require(sql("SELECT to_regclass('pilot_meta.signup_codes') IS NULL;")=='t','owner rollback')
     sql(otp,MIG)
     require(sql("SELECT count(*) FROM pilot_meta.signup_codes;",APP)=='250','OTP capacity')
     sql("DELETE FROM pilot_meta.signup_codes;",APP,expected='42501')

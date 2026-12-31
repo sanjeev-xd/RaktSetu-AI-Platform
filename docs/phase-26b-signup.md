@@ -3,7 +3,7 @@
 ## Rollout
 
 1. For a new pilot database, complete the base installation in database/pilot/plan.py first. For an existing pilot, leave the baseline and its recorded digest untouched.
-2. Before deploying the API, run database/pilot/signup_codes.sql once on raktsetu_pilot as the existing migrator or an operator who can assume that role. It creates only the OTP table and its grants. The script refuses another database and refuses to overwrite an existing table.
+2. Before deploying the API, run database/pilot/signup_codes.sql once on raktsetu_pilot. Use the existing migrator or an operator who can assume that role. If the migrator is closed and role switching is unavailable, the original Neon owner can run the same script when it owns both the database and pilot_meta. This path verifies the pilot marker, existing table ownership and identity trigger from the catalog and leaves the new table owned by neondb_owner. It does not change role memberships or enable logins. Keep both operator credentials out of the application. The script refuses another database and refuses to overwrite an existing table.
 3. Check the results of the following query. Expected values are 250, true, true, false.
 
 ```sql
